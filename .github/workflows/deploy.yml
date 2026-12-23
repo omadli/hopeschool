@@ -65,7 +65,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # CD — deploy to the server, but ONLY on push to main and ONLY if tests pass.
-  # Connects as the ordinary 'ubuntu' user over SSH (password auth) and runs the
+  # Connects as the ordinary 'ubuntu' user over SSH (dedicated deploy key) and runs the
   # redeploy steps in-place under /home/ubuntu/hopeschool. `systemctl restart`
   # needs a NOPASSWD sudoers rule for that one command — see docs/JOYLASHTIRISH.md.
   # ---------------------------------------------------------------------------
@@ -83,7 +83,7 @@ jobs:
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}       # ubuntu
-          password: ${{ secrets.DEPLOY_PASSWORD }}   # ubuntu's login password
+          key: ${{ secrets.DEPLOY_KEY }}
           port: 22
           command_timeout: 15m
           script: |
