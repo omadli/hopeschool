@@ -16,10 +16,20 @@ RECHECK_DAYS = 7
 class Command(BaseCommand):
     help = "CRM'ga yetib bormagan arizalarni qayta yuboradi."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--old", action="store_true",
+            help="Ulanishdan oldingi arizalarni ham yuboradi.",
+        )
+
     def handle(self, *args, **options):
         if not settings.CRM_KEY:
             self.stdout.write("CRM_KEY berilmagan, hech narsa yuborilmaydi.")
             return
+        if options["old"]:
+            Lead.objects.filter(crm_state=Lead.CrmState.OLD).update(
+                crm_state=Lead.CrmState.WAIT
+            )
         leads = Lead.objects.select_related("course", "source").order_by("pk")
         # A rejected lead (BAD) is not waiting any more, so it cannot block others.
         waiting = list(leads.filter(crm_state=Lead.CrmState.WAIT)[:BATCH])

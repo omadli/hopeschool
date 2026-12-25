@@ -46,6 +46,7 @@ def _payload(lead):
         "source": lead.source.slug if lead.source else "",
         "source_name": lead.source.name if lead.source else "",
         "ad": _ad(lead.referrer),
+        "at": int(lead.created_at.timestamp()),
     }
 
 

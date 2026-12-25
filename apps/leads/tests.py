@@ -706,6 +706,7 @@ class SendToCrmTests(TestCase):
             "id": f"{self.lead.pk}-{int(self.lead.created_at.timestamp())}", "name": "Lola Oʻktamova", "phone": "+998901234567",
             "note": "Kechqurun", "course": "Ingliz tili", "source": "telegram",
             "source_name": "Telegram", "ad": "qish",
+            "at": int(self.lead.created_at.timestamp()),
         })
 
     def test_failure_is_retried_by_the_command(self):
@@ -737,6 +738,15 @@ class SendToCrmTests(TestCase):
         call_command("send_to_crm", stdout=StringIO())
         call_command("send_to_crm", stdout=StringIO())
         self.assertEqual(post.call_count, 1)
+
+    def test_old_leads_are_sent_only_on_request(self):
+        Lead.objects.filter(pk=self.lead.pk).update(crm_state=Lead.CrmState.OLD)
+        post = self._post()
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+        call_command("send_to_crm", "--old", stdout=StringIO())
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
 
     def test_plain_page_url_is_not_an_ad(self):
         self.lead.referrer = "https://hopeschool.uz/uz/"
