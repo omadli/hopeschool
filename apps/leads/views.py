@@ -3,9 +3,10 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.common.utils import client_ip
 
@@ -110,3 +111,17 @@ def lead_create(request):
         cache.set(cache_key, 1, RATE_LIMIT_WINDOW)
 
     return JsonResponse({"ok": True})
+
+
+@require_GET
+def crm_form(request, slug):
+    """A form made in the CRM, opened at this site's own address.
+
+    The form lives and validates in the CRM; the page only embeds it and passes
+    the query on (?manba=, ?reklama= tell the CRM where the lead came from).
+    """
+    query = request.META.get("QUERY_STRING", "")
+    return render(request, "pages/form.html", {
+        "form_url": f"{settings.CRM_URL}/f/{slug}" + (f"?{query}" if query else ""),
+        "seo_page_title": _("Ariza qoldirish"),
+    })
