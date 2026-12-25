@@ -36,7 +36,9 @@ def _payload(lead):
     # submitted the form in another language.
     course = (lead.course.name_uz or lead.course.name) if lead.course else ""
     return {
-        "id": lead.pk,
+        # The time keeps ids unique even if this database is restored from a
+        # backup and starts handing out the same numbers again.
+        "id": f"{lead.pk}-{int(lead.created_at.timestamp())}",
         "name": lead.full_name,
         "phone": lead.phone,
         "note": lead.message,

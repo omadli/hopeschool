@@ -28,8 +28,8 @@ class Migration(migrations.Migration):
             model_name="lead",
             name="crm_state",
             field=models.CharField(
-                choices=CHOICES, db_index=True, default="wait", editable=False,
-                max_length=10, verbose_name="CRM",
+                choices=CHOICES, db_default="wait", db_index=True, default="wait",
+                editable=False, max_length=10, verbose_name="CRM",
             ),
         ),
     ]

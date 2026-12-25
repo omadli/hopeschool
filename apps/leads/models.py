@@ -120,6 +120,8 @@ class Lead(TimeStampedModel):
     crm_state = models.CharField(
         _("CRM"), max_length=10, choices=CrmState.choices,
         default=CrmState.WAIT, db_index=True, editable=False,
+        # During a deploy the old workers still insert rows without this column.
+        db_default=CrmState.WAIT,
     )
 
     class Meta:

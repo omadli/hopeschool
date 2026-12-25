@@ -703,7 +703,7 @@ class SendToCrmTests(TestCase):
         want = hmac.new(b"k" * 32, at.encode() + b"." + body, hashlib.sha256).hexdigest()
         self.assertEqual(given, want)
         self.assertEqual(json.loads(body), {
-            "id": self.lead.pk, "name": "Lola Oʻktamova", "phone": "+998901234567",
+            "id": f"{self.lead.pk}-{int(self.lead.created_at.timestamp())}", "name": "Lola Oʻktamova", "phone": "+998901234567",
             "note": "Kechqurun", "course": "Ingliz tili", "source": "telegram",
             "source_name": "Telegram", "ad": "qish",
         })
