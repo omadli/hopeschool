@@ -1,9 +1,14 @@
 """Tests for apps.leads — model, form, view, badges, admin, notifications."""
+import hashlib
+import hmac
 import json
+from io import StringIO
 from unittest import mock
 
+import requests
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.management import CommandError, call_command
 from django.test import (
     Client,
     RequestFactory,
@@ -13,7 +18,9 @@ from django.test import (
 )
 from django.urls import reverse
 
+from apps.courses.models import Course
 from apps.leads.badges import new_leads_count
+from apps.leads.crm import send_to_crm
 from apps.leads.forms import LeadForm
 from apps.leads.models import Lead, LeadSource
 from apps.leads.notifications import _resolve_config, notify_new_lead
@@ -655,3 +662,99 @@ class BuildMessageSourceTests(TestCase):
         lead = Lead.objects.create(full_name="A", phone="+998901234567")
         lead.source = None  # force the fallback branch
         self.assertIn("Sayt", _build_message(lead))
+
+
+# ---------------------------------------------------------------------------
+# CRM delivery
+# ---------------------------------------------------------------------------
+@override_settings(CRM_KEY="k" * 32, CRM_URL="https://crm.example")
+class SendToCrmTests(TestCase):
+    """send_to_crm() signs and delivers a lead; the command retries the rest."""
+
+    def setUp(self):
+        cache.clear()
+        course = Course.objects.create(name="Ingliz tili", slug="ingliz-tili-crm")
+        self.lead = Lead.objects.create(
+            full_name="Lola Oʻktamova", phone="901234567", course=course,
+            message="Kechqurun", source=LeadSource.resolve("telegram"),
+            referrer="https://hopeschool.uz/uz/?source=telegram&utm_campaign=qish#contact",
+        )
+
+    def _post(self, status=200, **kwargs):
+        patcher = mock.patch("apps.leads.crm.requests.post", **kwargs)
+        post = patcher.start()
+        self.addCleanup(patcher.stop)
+        post.return_value.status_code = status
+        post.return_value.text = ""
+        return post
+
+    def _state(self):
+        self.lead.refresh_from_db()
+        return self.lead.crm_state
+
+    def test_signs_the_exact_body(self):
+        post = self._post()
+        self.assertTrue(send_to_crm(self.lead))
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+        call = post.call_args
+        self.assertEqual(call.args[0], "https://crm.example/api/open/site")
+        at, given = call.kwargs["headers"]["X-Imzo"].split(".")
+        body = call.kwargs["data"]
+        want = hmac.new(b"k" * 32, at.encode() + b"." + body, hashlib.sha256).hexdigest()
+        self.assertEqual(given, want)
+        self.assertEqual(json.loads(body), {
+            "id": self.lead.pk, "name": "Lola Oʻktamova", "phone": "+998901234567",
+            "note": "Kechqurun", "course": "Ingliz tili", "source": "telegram",
+            "source_name": "Telegram", "ad": "qish",
+        })
+
+    def test_failure_is_retried_by_the_command(self):
+        post = self._post(status=502)
+        self.assertFalse(send_to_crm(self.lead))
+        post.side_effect = requests.ConnectionError
+        with self.assertLogs("apps.leads.crm", "ERROR"), self.assertRaises(CommandError):
+            call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(self._state(), Lead.CrmState.WAIT)
+        post.side_effect = None
+        post.return_value.status_code = 200
+        call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+
+    def test_rejected_lead_is_not_retried(self):
+        post = self._post(status=422)
+        with self.assertLogs("apps.leads.crm", "ERROR"):
+            self.assertFalse(send_to_crm(self.lead))
+        self.assertEqual(self._state(), Lead.CrmState.BAD)
+        post.reset_mock()
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+
+    def test_recent_leads_are_offered_again_once_a_day(self):
+        Lead.objects.filter(pk=self.lead.pk).update(crm_state=Lead.CrmState.SENT)
+        old = Lead.objects.create(full_name="Eski", phone="901234568")
+        Lead.objects.filter(pk=old.pk).update(crm_state=Lead.CrmState.OLD)
+        post = self._post()
+        call_command("send_to_crm", stdout=StringIO())
+        call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(post.call_count, 1)
+
+    def test_plain_page_url_is_not_an_ad(self):
+        self.lead.referrer = "https://hopeschool.uz/uz/"
+        post = self._post()
+        send_to_crm(self.lead)
+        self.assertEqual(json.loads(post.call_args.kwargs["data"])["ad"], "")
+
+    @override_settings(CRM_KEY="")
+    def test_off_without_a_key(self):
+        post = self._post()
+        self.assertFalse(send_to_crm(self.lead))
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+        self.assertEqual(self._state(), Lead.CrmState.WAIT)
+
+    def test_new_lead_goes_to_both_places(self):
+        with mock.patch("apps.leads.signals.threading.Thread") as thread:
+            with self.captureOnCommitCallbacks(execute=True):
+                Lead.objects.create(full_name="Yangi", phone="901234569")
+        targets = {c.kwargs["target"].__name__ for c in thread.call_args_list}
+        self.assertEqual(targets, {"notify_new_lead", "send_to_crm"})

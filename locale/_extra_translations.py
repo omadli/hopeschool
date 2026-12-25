@@ -156,6 +156,10 @@ PROJECT_RU = {
     'PDF havoladan avtomatik aniqlanadi (topilsa).':
         'Определяется автоматически по ссылке на PDF (если найдено).',
     # --- Leads / CRM (apps/leads) ---
+    "CRM'da": 'В CRM',
+    'Kutmoqda': 'Ожидает',
+    'CRM qabul qilmadi': 'CRM не приняла',
+    'Ulanishdan oldingi': 'До подключения',
     'Lidlar': 'Лиды',
     'Manbalar': 'Источники',
     'Manbalar boʻyicha lidlar (CRM)': 'Лиды по источникам (CRM)',
@@ -485,6 +489,10 @@ PROJECT_EN = {
     'PDF havoladan avtomatik aniqlanadi (topilsa).':
         'Auto-detected from the PDF link (if found).',
     # --- Leads / CRM (apps/leads) ---
+    "CRM'da": 'In CRM',
+    'Kutmoqda': 'Waiting',
+    'CRM qabul qilmadi': 'Rejected by CRM',
+    'Ulanishdan oldingi': 'Before connection',
     'Lidlar': 'Leads',
     'Manbalar': 'Sources',
     'Manbalar boʻyicha lidlar (CRM)': 'Leads by source (CRM)',

@@ -36,16 +36,16 @@ class LeadSourceAdmin(ModelAdmin):
 
 @admin.register(Lead)
 class LeadAdmin(ModelAdmin):
-    list_display = ("full_name", "phone", "course", "source", "status", "is_notified", "created_at")
+    list_display = ("full_name", "phone", "course", "source", "status", "is_notified", "crm_state", "created_at")
     list_editable = ("status",)
-    list_filter = ("status", "source", "course", "created_at")
+    list_filter = ("status", "crm_state", "source", "course", "created_at")
     search_fields = ("full_name", "phone")
     date_hierarchy = "created_at"
     autocomplete_fields = ("source",)
-    readonly_fields = ("referrer", "is_notified", "created_at", "updated_at")
+    readonly_fields = ("referrer", "is_notified", "crm_state", "created_at", "updated_at")
     list_per_page = 50
     fieldsets = (
         (None, {"fields": ("full_name", "phone", "course", "message", "status", "source")}),
-        (None, {"fields": ("referrer", "is_notified", "created_at", "updated_at"),
+        (None, {"fields": ("referrer", "is_notified", "crm_state", "created_at", "updated_at"),
                 "classes": ("collapse",)}),
     )

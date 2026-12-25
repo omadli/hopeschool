@@ -266,6 +266,12 @@ msgstr ""
 msgid "CRM"
 msgstr "CRM"
 
+msgid "CRM qabul qilmadi"
+msgstr "Rejected by CRM"
+
+msgid "CRM'da"
+msgstr "In CRM"
+
 msgid "Chap yuqoridagi yorliq, masalan «IELTS 7.5» ('oʻrtacha' izohi bilan)."
 msgstr "Top-left tab, e.g. «IELTS 7.5» (with an \"average\" note)."
 
@@ -620,6 +626,9 @@ msgstr "Courses"
 
 msgid "Kursni tanlang (ixtiyoriy)"
 msgstr "Choose a course (optional)"
+
+msgid "Kutmoqda"
+msgstr "Waiting"
 
 msgid "Lavozim / yo'nalish"
 msgstr "Position / field"
@@ -1207,6 +1216,9 @@ msgstr "UZ → RU/EN auto-translation"
 
 msgid "UZ → RU/EN avto-tarjima (boʻsh maydonlarni toʻldirish)"
 msgstr "UZ → RU/EN auto-translation (fill in the blanks)"
+
+msgid "Ulanishdan oldingi"
+msgstr "Before connection"
 
 msgid "Uzunlik (lng)"
 msgstr "Longitude (lng)"

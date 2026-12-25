@@ -4,23 +4,24 @@ from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from .crm import send_to_crm
 from .models import Lead
 from .notifications import notify_new_lead
 
 
 @receiver(post_save, sender=Lead, dispatch_uid="leads_notify_new_lead")
 def lead_created(sender, instance, created, **kwargs):
-    """On a new lead, fire the Telegram notification after the DB commits.
+    """On a new lead, notify Telegram and send it to the CRM after the commit.
 
-    Runs in a daemon thread so the HTTP request to Telegram never delays or
-    breaks the user's submission. This is the single place a thread is spawned.
+    Each runs in its own daemon thread, so neither HTTP request delays or breaks
+    the user's submission, nor waits for the other. This is the single place
+    threads are spawned.
     """
     if not created:
         return
 
     def _dispatch():
-        threading.Thread(
-            target=notify_new_lead, args=(instance,), daemon=True
-        ).start()
+        for target in (notify_new_lead, send_to_crm):
+            threading.Thread(target=target, args=(instance,), daemon=True).start()
 
     transaction.on_commit(_dispatch)
