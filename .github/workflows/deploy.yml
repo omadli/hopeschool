@@ -106,4 +106,11 @@ jobs:
             # Pre-generate thumbnails so the first real visitor doesn't pay the
             # Pillow resize/WebP-encode cost (which can 502 a sync worker).
             venv/bin/python manage.py warm_thumbnails || true
-            sudo systemctl restart hopeschool
+            # Code that cannot start stops the deploy here; the old version keeps serving.
+            venv/bin/python manage.py check
+            # reload, not restart: gunicorn keeps its socket and swaps the workers, so
+            # visitors wait a moment instead of getting a 502. A new gunicorn version,
+            # .env value or unit file still needs `systemctl restart` by hand.
+            sudo systemctl reload hopeschool
+            sleep 5
+            curl -fsS -o /dev/null --retry 5 --retry-delay 2 --retry-all-errors https://hopeschool.uz/uz/
