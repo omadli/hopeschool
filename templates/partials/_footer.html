@@ -19,7 +19,7 @@
       <div class="md:col-span-4">
         <h3 class="font-display font-bold text-[15px] mb-3">{% translate "Bogʻlanish" %}</h3>
         <ul class="space-y-2 text-[14px] txt-soft">
-          {% if site_config.address %}<li>{{ site_config.address }}</li>{% endif %}
+          {% for b in branches %}<li>{{ b.name }}{% if b.address %}: {{ b.address }}{% endif %}</li>{% empty %}{% if site_config.address %}<li>{{ site_config.address }}</li>{% endif %}{% endfor %}
           {% if site_config.phone_primary %}<li><a href="tel:{{ site_config.phone_primary }}" class="hover:text-brand-blue-600">{{ site_config.phone_primary|phone_display }}</a></li>{% endif %}
           {% if site_config.phone_secondary %}<li><a href="tel:{{ site_config.phone_secondary }}" class="hover:text-brand-blue-600">{{ site_config.phone_secondary|phone_display }}</a></li>{% endif %}
         </ul>

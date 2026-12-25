@@ -1365,3 +1365,6 @@ msgid "%(years)s yil tajriba"
 msgid_plural "%(years)s yil tajriba"
 msgstr[0] "%(years)s year of experience"
 msgstr[1] "%(years)s years of experience"
+
+msgid "Xaritada koʻrish"
+msgstr "Show on the map"

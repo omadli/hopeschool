@@ -154,6 +154,23 @@ class SiteConfig(SingletonModel):
         return bool(self.latitude and self.longitude)
 
 
+class Branch(models.Model):
+    """A branch of the centre. Kept in the CRM and copied here by from_crm.py."""
+
+    crm_id = models.PositiveBigIntegerField(unique=True)
+    name = models.CharField(_("Nomi"), max_length=120)
+    address = models.CharField(_("Manzil"), max_length=255, blank=True)
+    map_url = models.URLField(_("Xarita"), max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["crm_id"]
+        verbose_name = _("Filial")
+        verbose_name_plural = _("Filiallar")
+
+    def __str__(self):
+        return self.name
+
+
 class SocialLink(OrderedActiveModel):
     """A site-wide social network link. Repeatable so links can be added/removed
     freely; the platform drives the brand icon (see social_icon template tag)."""

@@ -673,6 +673,11 @@ class SendToCrmTests(TestCase):
 
     def setUp(self):
         cache.clear()
+        # The command also copies data from the CRM: see siteconfig/test_from_crm.py
+        pull = mock.patch("apps.leads.management.commands.send_to_crm.pull_from_crm")
+        self.pull = pull.start()
+        self.pull.return_value = False
+        self.addCleanup(pull.stop)
         course = Course.objects.create(name="Ingliz tili", slug="ingliz-tili-crm")
         self.lead = Lead.objects.create(
             full_name="Lola Oʻktamova", phone="901234567", course=course,
@@ -719,6 +724,14 @@ class SendToCrmTests(TestCase):
         post.side_effect = None
         post.return_value.status_code = 200
         call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+
+    def test_leads_are_sent_even_if_copying_from_the_crm_fails(self):
+        post = self._post()
+        self.pull.side_effect = ValueError
+        with self.assertLogs("apps.leads", "ERROR"):
+            call_command("send_to_crm", stdout=StringIO())
+        post.assert_called()
         self.assertEqual(self._state(), Lead.CrmState.SENT)
 
     def test_rejected_lead_is_not_retried(self):
