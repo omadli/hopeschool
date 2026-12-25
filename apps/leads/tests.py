@@ -781,3 +781,26 @@ class SendToCrmTests(TestCase):
                 Lead.objects.create(full_name="Yangi", phone="901234569")
         targets = {c.kwargs["target"].__name__ for c in thread.call_args_list}
         self.assertEqual(targets, {"notify_new_lead", "send_to_crm"})
+
+
+@override_settings(CRM_URL="https://crm.example")
+class CrmFormPageTests(TestCase):
+    def test_embeds_the_form_and_passes_the_source(self):
+        resp = self.client.get("/f/qish-qabuli?manba=3&reklama=qish")
+        self.assertContains(
+            resp,
+            '<iframe src="https://crm.example/f/qish-qabuli?manba=3&amp;reklama=qish"',
+        )
+        self.assertContains(resp, 'content="noindex"')
+        self.assertContains(resp, 'property="og:title" content="Ariza qoldirish"')
+
+    def test_trailing_slash_opens_too(self):
+        self.assertContains(self.client.get("/f/qabul/"), 'src="https://crm.example/f/qabul"')
+
+    def test_query_cannot_leave_the_attribute(self):
+        resp = self.client.get("/f/qabul", QUERY_STRING='a="><script>alert(1)</script>')
+        self.assertNotContains(resp, "<script>alert(1)")
+
+    def test_other_addresses_are_not_forms(self):
+        for path in ("/f/", "/f/a/b", "/f/a.b"):
+            self.assertEqual(self.client.get(path, follow=True).status_code, 404, path)

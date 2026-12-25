@@ -3,12 +3,12 @@ from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 from apps.analytics.views import dashboard_data
 from apps.common.sitemaps import sitemaps
 from apps.common.views import admin_web_manifest, robots_txt, web_manifest
-from apps.leads.views import lead_create
+from apps.leads.views import crm_form, lead_create
 
 urlpatterns = [
     # Dedicated admin PWA manifest — kept under the obfuscated ADMIN_URL prefix
@@ -22,6 +22,7 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),  # set_language (outside i18n_patterns)
     path("ckeditor5/", include("django_ckeditor_5.urls")),
     path("ariza/", lead_create, name="lead_create"),  # lead submit (no lang prefix)
+    re_path(r"^f/(?P<slug>[a-z0-9-]+)/?$", crm_form, name="crm_form"),  # forms made in the CRM
 
     # SEO (outside i18n_patterns: single canonical, no language prefix)
     path("sitemap.xml", sitemap, {"sitemaps": sitemaps},
