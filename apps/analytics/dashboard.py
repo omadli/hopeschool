@@ -379,6 +379,7 @@ def _empty(period, start, end):
         "dash_from": "",
         "dash_to": "",
         "dash_range_label": range_label(period),
+        "dash_who": "human",
         "stats": [],
         "visits_chart": json.dumps({"labels": labels, "datasets": []}),
         "leads_chart": json.dumps({"labels": labels, "datasets": []}),
@@ -397,6 +398,8 @@ def build_dashboard_data(request, period, start=None, end=None):
     data = _empty(period, window_start, window_end)
     data["dash_from"] = start or ""
     data["dash_to"] = end or ""
+    bots = request.GET.get("who") == "bot"
+    data["dash_who"] = "bot" if bots else "human"
     if period == "custom":
         tz = timezone.get_current_timezone()
         data["dash_range_label"] = "{} — {}".format(
@@ -407,7 +410,8 @@ def build_dashboard_data(request, period, start=None, end=None):
         from apps.leads.models import Lead, LeadSource
         from apps.siteconfig.models import SiteConfig
 
-        visits = VisitLog.objects.all()
+        # The manifest is fetched by the browser itself, it is not a page view.
+        visits = VisitLog.objects.filter(is_bot=bots).exclude(path="/site.webmanifest")
         if window_start is None:
             first = visits.aggregate(m=Min("created_at"))["m"]
             window_start = first or window_end - timedelta(days=30)
@@ -433,7 +437,8 @@ def build_dashboard_data(request, period, start=None, end=None):
         )
 
         data["stats"] = [
-            {"key": "users", "title": _("Foydalanuvchilar"), "icon": "person",
+            {"key": "users", "title": _("Botlar") if bots else _("Foydalanuvchilar"),
+             "icon": "smart_toy" if bots else "person",
              "value": now["users"], "color": _BLUE, "series": True,
              "trend": _trend(now["users"], before["users"])},
             {"key": "views", "title": _("Sahifa koʻrishlari"), "icon": "visibility",
@@ -450,7 +455,7 @@ def build_dashboard_data(request, period, start=None, end=None):
         data["visits_chart"] = json.dumps({
             "labels": labels,
             "datasets": [
-                {"key": "users", "label": str(_("Foydalanuvchilar")),
+                {"key": "users", "label": str(_("Botlar") if bots else _("Foydalanuvchilar")),
                  "data": now["user_series"], "color": _BLUE},
                 {"key": "views", "label": str(_("Sahifa koʻrishlari")),
                  "data": now["view_series"], "color": _VIOLET},

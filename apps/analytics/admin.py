@@ -9,6 +9,7 @@ class VisitLogAdmin(ModelAdmin):
     list_display = (
         "created_at",
         "path",
+        "is_bot",
         "device_type",
         "browser",
         "os",
@@ -16,7 +17,7 @@ class VisitLogAdmin(ModelAdmin):
         "ip_address",
         "language",
     )
-    list_filter = ("device_type", "country", "created_at", "language")
+    list_filter = ("is_bot", "device_type", "country", "created_at", "language")
     search_fields = ("path", "ip_address", "country")
     date_hierarchy = "created_at"
     readonly_fields = (
@@ -27,6 +28,7 @@ class VisitLogAdmin(ModelAdmin):
         "country",
         "country_code",
         "user_agent",
+        "is_bot",
         "device_type",
         "browser",
         "os",

@@ -20,8 +20,12 @@
     {% url 'admin_dashboard_data' as dash_data_url %}
     {% comment %} ---- Global time-range filter ---- {% endcomment %}
     <div class="dash-toolbar">
+        <div class="dash-seg" role="tablist" aria-label="{% translate 'Kimlar' %}">
+            <button type="button" role="tab" data-who-pick="human" aria-selected="{% if dash_who == 'bot' %}false{% else %}true{% endif %}">{% translate "Odamlar" %}</button>
+            <button type="button" role="tab" data-who-pick="bot" aria-selected="{% if dash_who == 'bot' %}true{% else %}false{% endif %}">{% translate "Botlar" %}</button>
+        </div>
         <div class="dash-range" data-dash-range data-dash-url="{{ dash_data_url }}"
-             data-period="{{ dash_period }}" data-from="{{ dash_from }}" data-to="{{ dash_to }}">
+             data-who="{{ dash_who }}" data-period="{{ dash_period }}" data-from="{{ dash_from }}" data-to="{{ dash_to }}">
             <button type="button" class="dash-range-btn" data-range-open aria-expanded="false">
                 <span class="material-symbols-outlined">calendar_month</span>
                 <span data-range-label>{{ dash_range_label }}</span>

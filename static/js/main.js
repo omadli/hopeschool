@@ -326,6 +326,11 @@
     });
   })();
 
+  // Tell the statistics a real browser opened the page: most bots never run this.
+  if (!navigator.webdriver && window.fetch) {
+    fetch("/tashrif/", { method: "POST", keepalive: true }).catch(function () {});
+  }
+
   // PWA install on the public site now relies on the browser's native install
   // UI (the linked web manifest) — no custom in-page prompt. The admin panel
   // keeps its own dedicated install button (see static/js/admin_pwa.js).
