@@ -94,6 +94,8 @@ class SiteConfigAdmin(AutoTranslateAdminMixin, ModelAdmin, TabbedTranslationAdmi
         }),
         (_("Kontaktlar"), {
             "fields": ("phone_primary", "phone_secondary", "email", "address", "working_hours"),
+            "description": _("Telefonlar va ish vaqti CRM'da (Sozlamalar, Markaz) yozilgan bo'lsa, "
+                             "o'shanisi ko'rsatiladi va bu yerdagi o'zgarish qaytariladi."),
         }),
         (_("Joylashuv (xaritadan tanlang)"), {
             "fields": ("latitude", "longitude"),

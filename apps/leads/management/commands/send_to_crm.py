@@ -1,4 +1,6 @@
-"""Retry leads the CRM has not received yet (run by send-to-crm.timer)."""
+"""Exchange data with the CRM (run by send-to-crm.timer): retry the leads it has
+not received yet, then copy courses and contacts from it."""
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -8,6 +10,9 @@ from django.utils import timezone
 
 from apps.leads.crm import send_to_crm
 from apps.leads.models import Lead
+from apps.siteconfig.from_crm import pull_from_crm
+
+logger = logging.getLogger(__name__)
 
 BATCH = 100
 RECHECK_DAYS = 7
@@ -43,5 +48,11 @@ class Command(BaseCommand):
             if failed:
                 cache.delete("crm_recheck")
         self.stdout.write(f"Yuborildi: {len(waiting)}, xato: {len(failed)}")
+        try:
+            if pull_from_crm():
+                self.stdout.write("Kurs va aloqa ma'lumoti yangilandi.")
+        except Exception:
+            # The site keeps what it has; the next run tries again.
+            logger.exception("Could not copy data from the CRM")
         if failed:
             raise CommandError(f"CRM olmadi: {failed}")

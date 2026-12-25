@@ -286,7 +286,7 @@ CACHES = {
 # its own key on save; the short timeout bounds cross-worker staleness (another
 # gunicorn worker keeps a stale copy for at most this long after an admin edit).
 SOLO_CACHE = "solo"
-SOLO_CACHE_TIMEOUT = 300  # seconds
+SOLO_CACHE_TIMEOUT = 60  # seconds
 SOLO_CACHE_PREFIX = "solo"
 
 # The solo LocMemCache is process-global and is NOT rolled back between tests

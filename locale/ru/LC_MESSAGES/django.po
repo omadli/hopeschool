@@ -1548,3 +1548,6 @@ msgstr "Выбрать запись"
 
 msgid "Submit"
 msgstr "Отправить"
+
+msgid "Xaritada koʻrish"
+msgstr "Показать на карте"

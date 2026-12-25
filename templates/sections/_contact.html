@@ -59,7 +59,12 @@
     <div class="sr mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">
         <span class="grid place-items-center h-10 w-10 rounded-xl bg-brand-blue-50 dark:bg-brand-blue-500/15 text-brand-blue-600 dark:text-brand-blue-300 shrink-0">{% icon "location" size=18 %}</span>
-        <div><div class="font-display font-bold text-[14px]">{% translate "Manzil" %}</div><div class="text-[13.5px] txt-soft">{{ site_config.address|default:"Buxoro, Romitan, Bogʻiturkon" }}</div></div>
+        <div><div class="font-display font-bold text-[14px]">{% translate "Manzil" %}</div>{% for b in branches %}
+          <div class="mt-1 text-[13.5px] txt-soft">
+            <span class="font-semibold">{{ b.name }}</span>{% if b.address %}<br>{{ b.address }}{% endif %}
+            {% if b.map_url %}<br><a href="{{ b.map_url }}" target="_blank" rel="noopener" class="text-brand-blue-600 dark:text-brand-blue-300 hover:underline">{% translate "Xaritada koʻrish" %}</a>{% endif %}
+          </div>{% empty %}<div class="text-[13.5px] txt-soft">{{ site_config.address|default:"Buxoro, Romitan, Bogʻiturkon" }}</div>{% endfor %}
+        </div>
       </div>
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">
         <span class="grid place-items-center h-10 w-10 rounded-xl bg-brand-blue-50 dark:bg-brand-blue-500/15 text-brand-blue-600 dark:text-brand-blue-300 shrink-0">{% icon "phone" size=18 %}</span>
@@ -67,6 +72,7 @@
           <div class="font-display font-bold text-[14px]">{% translate "Telefon" %}</div>
           {% if site_config.phone_primary %}<a href="tel:{{ site_config.phone_primary }}" class="block text-[13.5px] txt-soft hover:text-brand-blue-600">{{ site_config.phone_primary|phone_display }}</a>{% endif %}
           {% if site_config.phone_secondary %}<a href="tel:{{ site_config.phone_secondary }}" class="block text-[13.5px] txt-soft hover:text-brand-blue-600">{{ site_config.phone_secondary|phone_display }}</a>{% endif %}
+          {% if site_config.working_hours %}<div class="mt-1 text-[13.5px] txt-soft">{{ site_config.working_hours }}</div>{% endif %}
         </div>
       </div>
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">

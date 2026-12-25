@@ -4,7 +4,7 @@ from django.urls import translate_url
 
 from apps.courses.models import Course
 from apps.pages.models import HeroSection, SiteCopy
-from apps.siteconfig.models import SiteConfig, SocialLink
+from apps.siteconfig.models import Branch, SiteConfig, SocialLink
 
 # SiteConfig/HeroSection/SiteCopy are already cached by django-solo (SOLO_CACHE).
 # social_links and lead_courses aren't singletons, so they don't get that for
@@ -36,7 +36,11 @@ def site_context(request):
         lambda: list(Course.objects.filter(is_active=True).only("id", "name")),
         CONTEXT_CACHE_TTL,
     )
+    branches = cache.get_or_set(
+        "ctx:branches", lambda: list(Branch.objects.all()), CONTEXT_CACHE_TTL,
+    )
     return {
+        "branches": branches,
         "site_config": SiteConfig.get_solo(),
         "hero_section": HeroSection.get_solo(),
         "site_copy": SiteCopy.get_solo(),
