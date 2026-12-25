@@ -47,6 +47,11 @@ TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_ADMIN_CHAT_ID = env("TELEGRAM_ADMIN_CHAT_ID", default="")
 
+# CRM: new leads are also sent there, signed with the shared key. An empty key
+# turns the integration off.
+CRM_URL = env("CRM_URL", default="https://crm.hopeschool.uz").rstrip("/")
+CRM_KEY = env("CRM_KEY", default="") if not TESTING else ""
+
 # ---------------------------------------------------------------------------
 # Security — production hardening (active only when DEBUG=False)
 # ---------------------------------------------------------------------------

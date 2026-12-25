@@ -89,6 +89,12 @@ class Lead(TimeStampedModel):
         ENROLLED = "enrolled", _("Oʻquvchi boʻldi")
         REJECTED = "rejected", _("Rad etildi")
 
+    class CrmState(models.TextChoices):
+        WAIT = "wait", _("Kutmoqda")
+        SENT = "sent", _("CRM'da")
+        BAD = "bad", _("CRM qabul qilmadi")
+        OLD = "old", _("Ulanishdan oldingi")
+
     full_name = models.CharField(_("Ism familiya"), max_length=140)
     phone = models.CharField(_("Telefon"), max_length=20)
     course = models.ForeignKey(
@@ -110,6 +116,12 @@ class Lead(TimeStampedModel):
     )
     is_notified = models.BooleanField(
         _("Telegramga yuborildi"), default=False,
+    )
+    crm_state = models.CharField(
+        _("CRM"), max_length=10, choices=CrmState.choices,
+        default=CrmState.WAIT, db_index=True, editable=False,
+        # During a deploy the old workers still insert rows without this column.
+        db_default=CrmState.WAIT,
     )
 
     class Meta:
