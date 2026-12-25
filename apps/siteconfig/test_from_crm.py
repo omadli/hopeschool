@@ -150,8 +150,11 @@ class PullFromCrmTests(TestCase):
         self.translate.side_effect = lambda text, lang: ""
         self.crm_course(name="Fizika")
         pull_from_crm()
+        pull_from_crm()
+        self.assertEqual(self.translate.call_count, 1, "backs off after a failure")
         course = Course.objects.get(crm_id=7)
         self.assertFalse(course.name_ru)
+        cache.delete("crm_translator_down")
         self.translate.side_effect = lambda text, lang: f"{lang}:{text}"
         self.assertTrue(pull_from_crm())
         course.refresh_from_db()

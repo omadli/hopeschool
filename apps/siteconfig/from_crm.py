@@ -44,6 +44,20 @@ def _uz(text):
     return re.sub("['‘’`]", "ʼ", text)
 
 
+def _translate(text, lang):
+    """Machine translation that backs off for an hour after a failure.
+
+    The free translator refuses bursts; asking again for every text on every
+    run would hold up the leads sent by the same command and prolong the ban.
+    """
+    if cache.get("crm_translator_down"):
+        return ""
+    translated = translate_text(text, lang)
+    if not translated:
+        cache.set("crm_translator_down", 1, 60 * 60)
+    return translated
+
+
 def _link(url):
     return url if url.startswith("https://") else ""
 
@@ -92,7 +106,7 @@ def _put(obj, texts=None, **values):
 
     ``texts`` are translated fields: a new Uzbek text drops the old translations
     and gets machine ones. If the translator is down they stay empty (the page
-    falls back to Uzbek) and the next run tries again.
+    falls back to Uzbek) and a later run tries again.
     """
     fields = {name for name, value in values.items() if getattr(obj, name) != value}
     for name in fields:
@@ -107,7 +121,7 @@ def _put(obj, texts=None, **values):
             fields |= {name, f"{name}_uz", *(f"{name}_{lang}" for lang in langs)}
         for lang in langs:
             if text and not getattr(obj, f"{name}_{lang}"):
-                translated = translate_text(text, lang)
+                translated = _translate(text, lang)
                 if translated:
                     max_length = obj._meta.get_field(name).max_length
                     setattr(obj, f"{name}_{lang}", translated[:max_length])

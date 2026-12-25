@@ -1,5 +1,5 @@
-"""Exchange data with the CRM (run by send-to-crm.timer): first copy courses and
-contacts from it, then retry the leads it has not received yet."""
+"""Exchange data with the CRM (run by send-to-crm.timer): retry the leads it has
+not received yet, then copy courses and contacts from it."""
 import logging
 from datetime import timedelta
 
@@ -31,12 +31,6 @@ class Command(BaseCommand):
         if not settings.CRM_KEY:
             self.stdout.write("CRM_KEY berilmagan, hech narsa yuborilmaydi.")
             return
-        try:
-            if pull_from_crm():
-                self.stdout.write("Kurs va aloqa ma'lumoti yangilandi.")
-        except Exception:
-            # Leads matter more: they are still sent, the copy waits for the next run.
-            logger.exception("Could not copy data from the CRM")
         if options["old"]:
             Lead.objects.filter(crm_state=Lead.CrmState.OLD).update(
                 crm_state=Lead.CrmState.WAIT
@@ -54,5 +48,11 @@ class Command(BaseCommand):
             if failed:
                 cache.delete("crm_recheck")
         self.stdout.write(f"Yuborildi: {len(waiting)}, xato: {len(failed)}")
+        try:
+            if pull_from_crm():
+                self.stdout.write("Kurs va aloqa ma'lumoti yangilandi.")
+        except Exception:
+            # The site keeps what it has; the next run tries again.
+            logger.exception("Could not copy data from the CRM")
         if failed:
             raise CommandError(f"CRM olmadi: {failed}")
