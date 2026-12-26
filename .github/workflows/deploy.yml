@@ -89,6 +89,8 @@ jobs:
           script: |
             set -e                                    # abort on first failing command
             cd /home/ubuntu/hopeschool
+            # compilemessages below rewrites these on every deploy; left changed, they block the pull.
+            git checkout -- 'locale/*.mo'
             git pull --ff-only
             venv/bin/pip install -r requirements.txt -c constraints.txt
             venv/bin/python manage.py migrate --noinput
