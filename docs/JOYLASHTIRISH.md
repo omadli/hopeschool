@@ -198,7 +198,7 @@ sozlash mumkin (SQLite uchun 2–3 yetarli).
 ### Avtomatik deploy uchun `sudo` (CI/CD)
 
 GitHub Actions (`.github/workflows/deploy.yml`) `ubuntu` sifatida SSH orqali
-ulanib, oxirida `sudo systemctl restart hopeschool` bajaradi. Bu CI da **parolsiz**
+ulanib, oxirida `sudo systemctl reload hopeschool` bajaradi (sayt uzilmaydi). Bu CI da **parolsiz**
 ishlashi uchun tor doiradagi NOPASSWD qoidasini qoʻshing:
 
 ```bash
