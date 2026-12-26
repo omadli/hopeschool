@@ -765,7 +765,7 @@ CI da `.env` yoʻq (gitignore) — sozlamalar dev standartlariga qaytadi va xavf
 **`deploy` ishi** faqat `main` ga **push** boʻlganda va **testlar oʻtgach** ishlaydi:
 
 - `appleboy/ssh-action` orqali `ubuntu` sifatida **parol bilan** SSH ulanadi.
-- `script` bloki `/home/ubuntu/hopeschool` da redeploy qadamlarini bajaradi: `git pull` → `pip install` → `migrate` → `tailwind build` → `collectstatic` → `compilemo` → `check` → `sudo systemctl reload hopeschool` (sayt uzilmaydi; gunicorn versiyasi yoki `.env` oʻzgarsa, `restart` qoʻlda).
+- `script` bloki `/home/ubuntu/hopeschool` da redeploy qadamlarini bajaradi: `git pull` → `pip install` → `migrate` → `tailwind build` → `collectstatic` → `compilemo` → `check` → gunicorn ga `HUP` signali (sayt uzilmaydi; gunicorn versiyasi yoki `.env` oʻzgarsa, `restart` qoʻlda).
 - Oxirgi qadam (`systemctl restart`) CI da parolsiz ishlashi uchun serverda tor NOPASSWD sudoers qoidasi kerak (`docs/JOYLASHTIRISH.md`).
 - `concurrency` bilan ikki deploy bir vaqtda ketmasligi kafolatlanadi.
 

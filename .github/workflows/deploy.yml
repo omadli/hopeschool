@@ -111,6 +111,8 @@ jobs:
             # reload, not restart: gunicorn keeps its socket and swaps the workers, so
             # visitors wait a moment instead of getting a 502. A new gunicorn version,
             # .env value or unit file still needs `systemctl restart` by hand.
-            sudo systemctl reload hopeschool
+            # The service runs as this same user, so the signal (what ExecReload sends)
+            # needs no sudo.
+            kill -HUP "$(systemctl show -p MainPID --value hopeschool)"
             sleep 5
             curl -fsS -o /dev/null --retry 5 --retry-delay 2 --retry-all-errors https://hopeschool.uz/uz/
