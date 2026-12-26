@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from apps.common.utils import client_ip, is_public_ip
 
+from .bots import bot_name, is_bot
 from .models import VisitLog
 
 # Path prefixes that should never be logged as a public page visit. The admin
@@ -18,6 +19,7 @@ SKIP_PREFIXES = (
     "/favicon",
     "/i18n",
     "/ckeditor5",
+    "/site.webmanifest",
 )
 
 # Country marker for visitors whose IP is private/loopback (dev machine, LAN,
@@ -52,7 +54,7 @@ def visitor_hash(ip, user_agent, day=None):
 
 
 class VisitLogMiddleware:
-    """Record one VisitLog row per successful, human, public GET request.
+    """Record one VisitLog row per successful public GET request.
 
     Logging is wrapped in a broad try/except: analytics must NEVER break or slow
     the actual response. Any failure (e.g. DB locked, missing table during a
@@ -100,10 +102,7 @@ class VisitLogMiddleware:
 
         ua_string = request.META.get("HTTP_USER_AGENT", "")
         ua = user_agents.parse(ua_string)
-        # Drop known crawlers/bots — note: an empty UA is NOT a bot, so the
-        # Django test client (which sends no UA) is still logged.
-        if ua.is_bot:
-            return
+        named_bot = is_bot(ua_string)
 
         referrer = request.META.get("HTTP_REFERER", "")
 
@@ -113,11 +112,13 @@ class VisitLogMiddleware:
             referrer=referrer[:512],
             ip_address=ip or None,
             user_agent=ua_string,
-            device_type=_device_type(ua),
-            browser=(ua.browser.family or "")[:80],
+            device_type=VisitLog.DeviceType.BOT if named_bot else _device_type(ua),
+            browser=bot_name(ua_string) if named_bot else (ua.browser.family or "")[:80],
             os=(ua.os.family or "")[:80],
             language=getattr(request, "LANGUAGE_CODE", "") or "",
             country=LOCAL_COUNTRY if local else "",
             country_code=LOCAL_CODE if local else "",
             visitor_id=visitor_hash(ip, ua_string),
+            # Many bots pose as Chrome: a bot until the page's script says otherwise.
+            is_bot=True,
         )

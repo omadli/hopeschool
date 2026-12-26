@@ -1,13 +1,16 @@
 """Tests for apps.analytics — visit logging, staff exclusion, geo-IP, dashboard."""
+import importlib
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
+from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from apps.analytics import geoip
+from apps.analytics.bots import bot_name, is_bot
 from apps.analytics.dashboard import dashboard_callback
 from apps.analytics.models import VisitLog
 
@@ -472,3 +475,107 @@ class DashboardDataViewTests(TestCase):
         self.client.force_login(admin)
         resp = self.client.get(self._url() + "?period=bogus")
         self.assertEqual(resp.status_code, 200)
+
+
+CHROME = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+          "(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36")
+
+
+class BotNameTests(TestCase):
+    def test_bots_are_named(self):
+        for agent, name in (
+            (CHROME + "; compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot", "OAI-SearchBot"),
+            ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot", "ChatGPT-User"),
+            (CHROME + " (Applebot/0.1; +http://www.apple.com/go/applebot)", "Applebot"),
+            (CHROME + " (compatible; GoogleOther)", "GoogleOther"),
+            ("curl/8.16.0", "curl"),
+            ("python-requests/2.32.5", "python-requests"),
+            ("", ""),
+        ):
+            self.assertTrue(is_bot(agent), agent)
+            self.assertEqual(bot_name(agent), name)
+
+    def test_people_are_not_bots(self):
+        for agent in (
+            CHROME,
+            "Mozilla/5.0 (Linux; Android 11; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.1",
+            "Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0.0.0 Mobile Safari/537.36 Telegram-Android/10.14",
+        ):
+            self.assertFalse(is_bot(agent), agent)
+
+
+@override_settings(STORAGES=_STATIC_STORAGE)
+class VisitSeenTests(TestCase):
+    def _open(self, path="/uz/", agent=CHROME, ip="8.8.8.8"):
+        self.client.get(path, REMOTE_ADDR=ip, HTTP_USER_AGENT=agent)
+
+    def _seen(self, agent=CHROME, ip="8.8.8.8"):
+        resp = self.client.post("/tashrif/", REMOTE_ADDR=ip, HTTP_USER_AGENT=agent)
+        self.assertEqual(resp.status_code, 204)
+
+    def test_visit_is_a_bot_until_the_page_reports_back(self):
+        self._open()
+        self.assertTrue(VisitLog.objects.get().is_bot)
+        self._seen()
+        self.assertFalse(VisitLog.objects.get().is_bot)
+
+    def test_only_own_visits_change(self):
+        self._open()
+        self._seen(ip="9.9.9.9")
+        self.assertTrue(VisitLog.objects.get().is_bot)
+
+    def test_named_bot_stays_a_bot(self):
+        agent = CHROME + " (Applebot/0.1; +http://www.apple.com/go/applebot)"
+        self._open(agent=agent)
+        self._seen(agent=agent)
+        visit = VisitLog.objects.get()
+        self.assertEqual((visit.is_bot, visit.device_type, visit.browser), (True, "bot", "Applebot"))
+
+    def test_crawler_files_and_manifest_are_not_page_views(self):
+        for path in ("/robots.txt", "/site.webmanifest"):
+            self._open(path)
+        self._seen()
+        self.assertEqual(list(VisitLog.objects.values_list("path", "is_bot")), [("/robots.txt", True)])
+
+    def test_get_is_refused(self):
+        self.assertEqual(self.client.get("/tashrif/").status_code, 405)
+
+    def test_pages_carry_the_script(self):
+        self.assertContains(self.client.get("/f/qabul"), 'fetch("/tashrif/"')
+
+
+@override_settings(STORAGES=_STATIC_STORAGE)
+class DashboardBotTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser(username="who", password="pass12345"))
+        VisitLog.objects.create(path="/uz/odam/", visitor_id="a")
+        VisitLog.objects.create(path="/uz/bot/", visitor_id="b", is_bot=True)
+
+    def test_people_by_default_bots_on_request(self):
+        url = reverse("admin_dashboard_data")
+        people, bots = self.client.get(url), self.client.get(url + "?who=bot")
+        self.assertContains(people, "/uz/odam/")
+        self.assertNotContains(people, "/uz/bot/")
+        self.assertContains(bots, "/uz/bot/")
+        self.assertNotContains(bots, "/uz/odam/")
+
+
+class SortOldVisitsTests(TestCase):
+    def test_guess_for_visits_without_proof(self):
+        rows = {
+            "nomli": {"user_agent": "curl/8.16.0", "country_code": "UZ"},
+            "uz": {"country_code": "UZ"},
+            "chet": {"country_code": "US"},
+            "googledan": {"country_code": "US", "referrer": "https://www.google.com/"},
+            "ozidan": {"country_code": "US", "referrer": "https://hopeschool.uz/uz/"},
+        }
+        for name, row in rows.items():
+            VisitLog.objects.create(path="/uz/", visitor_id=name, **{"user_agent": CHROME, **row})
+        VisitLog.objects.create(path="/robots.txt", visitor_id="kezuvchi", user_agent=CHROME, country_code="UZ")
+        VisitLog.objects.create(path="/uz/", visitor_id="kezuvchi", user_agent=CHROME, country_code="UZ")
+        migration = importlib.import_module("apps.analytics.migrations.0004_visitlog_is_bot")
+        migration.sort_rows(django_apps, None)
+        people = set(VisitLog.objects.filter(is_bot=False).values_list("visitor_id", flat=True))
+        self.assertEqual(people, {"uz", "googledan"})
+        self.assertEqual(VisitLog.objects.count(), 7)

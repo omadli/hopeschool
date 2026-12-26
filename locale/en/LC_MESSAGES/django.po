@@ -1368,3 +1368,12 @@ msgstr[1] "%(years)s years of experience"
 
 msgid "Xaritada koʻrish"
 msgstr "Show on the map"
+
+msgid "Kimlar"
+msgstr "Who"
+
+msgid "Odamlar"
+msgstr "People"
+
+msgid "Botlar"
+msgstr "Bots"

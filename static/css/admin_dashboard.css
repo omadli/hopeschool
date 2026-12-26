@@ -178,7 +178,7 @@ button.dash-tile:hover { background: var(--dash-hover); }
 }
 
 /* ---- Range picker ---- */
-.dash-toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.dash-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; justify-content: flex-end; margin-bottom: 1rem; }
 .dash-range { position: relative; }
 .dash-range-btn {
   display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;

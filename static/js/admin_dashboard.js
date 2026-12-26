@@ -687,6 +687,7 @@
         query += "&from=" + encodeURIComponent(from || "") +
                  "&to=" + encodeURIComponent(to || "");
       }
+      if (box.getAttribute("data-who") === "bot") query += "&who=bot";
       // A quick second pick must not lose the race with the first one.
       if (inflight) inflight.abort();
       inflight = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -744,6 +745,16 @@
     // not whatever was on screen up to 30 seconds ago.
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && box.getAttribute("data-period") === "live") load("live");
+    });
+
+    // People / bots: same range, other visitors.
+    var whoTabs = document.querySelectorAll("[data-who-pick]");
+    whoTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        box.setAttribute("data-who", tab.getAttribute("data-who-pick"));
+        whoTabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+        load(box.getAttribute("data-period"), box.getAttribute("data-from"), box.getAttribute("data-to"));
+      });
     });
 
     items().forEach(function (item) {

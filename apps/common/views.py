@@ -19,6 +19,7 @@ def robots_txt(request):
         "Disallow: /i18n/",
         "Disallow: /ckeditor5/",
         "Disallow: /ariza/",  # POST-only lead endpoint, nothing to index
+        "Disallow: /tashrif/",
         f"Sitemap: {sitemap_url}",
     ]
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")

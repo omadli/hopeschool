@@ -1551,3 +1551,12 @@ msgstr "Отправить"
 
 msgid "Xaritada koʻrish"
 msgstr "Показать на карте"
+
+msgid "Kimlar"
+msgstr "Кто"
+
+msgid "Odamlar"
+msgstr "Люди"
+
+msgid "Botlar"
+msgstr "Боты"
