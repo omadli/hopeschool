@@ -7,6 +7,11 @@ class CommonConfig(AppConfig):
     name = "apps.common"
     verbose_name = "Umumiy"
 
+    def ready(self):
+        from apps.common.signals import _connect_site_globals_invalidation
+
+        _connect_site_globals_invalidation()
+
 
 class CustomStaticFilesConfig(StaticFilesConfig):
     """Drop-in replacement for ``django.contrib.staticfiles`` that excludes the

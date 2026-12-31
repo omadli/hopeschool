@@ -1,6 +1,8 @@
 import user_agents
 from django.conf import settings
 
+from apps.common.utils import client_ip
+
 from . import geoip
 from .models import VisitLog
 
@@ -15,18 +17,6 @@ SKIP_PREFIXES = (
     "/i18n",
     "/ckeditor5",
 )
-
-
-def _client_ip(request):
-    """Return the originating client IP.
-
-    Honours the first hop of X-Forwarded-For (set by a trusted reverse proxy)
-    and falls back to REMOTE_ADDR for direct connections.
-    """
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR") or None
 
 
 def _device_type(ua):
@@ -87,7 +77,9 @@ class VisitLogMiddleware:
         # on 127.0.0.1, the host pinging itself, health checks) aren't genuine
         # traffic and can't be geolocated — drop them so they don't flood the
         # logs and so the country panel stays meaningful.
-        ip = _client_ip(request)
+        # Same RIGHT-of-XFF resolution as the lead rate-limit (apps.common.utils
+        # .client_ip) so a forged left-hand prefix cannot pollute VisitLog IPs.
+        ip = client_ip(request)
         if not ip or not geoip.is_public_ip(ip):
             return
 
