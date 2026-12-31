@@ -1,6 +1,7 @@
 """
 Django settings for Hope School.
 """
+import sys
 from pathlib import Path
 
 import environ
@@ -8,19 +9,25 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# True while the Django test runner is active (``manage.py test``).
+TESTING = "test" in sys.argv
+
 # ---------------------------------------------------------------------------
 # Environment
 # ---------------------------------------------------------------------------
+# Defaults are the SAFE (production) values: a missing/mistyped DEBUG in the
+# server .env must fail closed, not silently ship the site with DEBUG=True.
+# Development opts IN to debug via .env (DEBUG=True) — see .env.example.
 env = environ.Env(
-    DEBUG=(bool, True),
-    ALLOWED_HOSTS=(list, ["*"]),
+    DEBUG=(bool, False),
+    ALLOWED_HOSTS=(list, []),
     SECRET_KEY=(str, "django-insecure-dev-key-change-me"),
 )
 environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env("DEBUG")
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["*"])
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 
 # Admin panel URL prefix. Default "admin/". Set a hard-to-guess value in .env
@@ -39,6 +46,11 @@ TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=1)
 # Telegram (lead notifications) — filled in later phases
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_ADMIN_CHAT_ID = env("TELEGRAM_ADMIN_CHAT_ID", default="")
+
+# CRM: new leads are also sent there, signed with the shared key. An empty key
+# turns the integration off.
+CRM_URL = env("CRM_URL", default="https://crm.hopeschool.uz").rstrip("/")
+CRM_KEY = env("CRM_KEY", default="") if not TESTING else ""
 
 # ---------------------------------------------------------------------------
 # Security — production hardening (active only when DEBUG=False)
@@ -83,6 +95,10 @@ if not DEBUG:
     SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
     SESSION_COOKIE_HTTPONLY = True
     X_FRAME_OPTIONS = "DENY"
+    # Django defaults to "Lax" already; explicit so it's not silently relying
+    # on a default an upgrade could change.
+    SESSION_COOKIE_SAMESITE = "Lax"
+    CSRF_COOKIE_SAMESITE = "Lax"
 
 # ---------------------------------------------------------------------------
 # Applications
@@ -114,9 +130,11 @@ INSTALLED_APPS = [
     "django_tailwind_cli",
     "django_ckeditor_5",
     "easy_thumbnails",
+    # Admin-login brute-force protection (rate-limit + lockout + attempt log).
+    "axes",
 
     # Local apps
-    "apps.common",
+    "apps.common.apps.CommonConfig",
     "apps.siteconfig",
     "apps.pages",
     "apps.courses",
@@ -139,7 +157,10 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "apps.analytics.middleware.VisitLogMiddleware",  # last: log public page visits
+    "apps.analytics.middleware.VisitLogMiddleware",  # log public page visits
+    # django-axes: MUST be the last middleware — wraps the login flow to enforce
+    # lockouts after too many failed admin-login attempts.
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -194,6 +215,39 @@ LOGIN_URL = "admin:login"
 LOGIN_REDIRECT_URL = "admin:index"
 
 # ---------------------------------------------------------------------------
+# django-axes — admin-login brute-force protection
+# ---------------------------------------------------------------------------
+# AxesStandaloneBackend MUST come first so a locked-out (ip, username) pair is
+# rejected before Django's ModelBackend ever checks the password. It has no
+# get_user(), so the test client's force_login() skips it and uses ModelBackend.
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+# App-level protection (defence-in-depth on top of the nginx rate-limit): the
+# admin login is the only auth surface. Lock a specific (client IP + username)
+# pair after 5 failed attempts for 1 hour; a successful login resets its counter.
+# Every attempt (success and failure) is recorded to the DB and is visible under
+# admin → "Access attempts", giving an audit trail of brute-force activity and
+# the source IPs to block.
+AXES_ENABLED = env.bool("AXES_ENABLED", default=True)
+AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
+AXES_COOLOFF_TIME = env.int("AXES_COOLOFF_HOURS", default=1)  # hours
+# Lock the IP+username *combination* (not the bare IP) so a shared/NAT IP does
+# not lock out unrelated staff, while still stopping a targeted password guess.
+AXES_LOCKOUT_PARAMETERS = [["ip_address", "username"]]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_CALLABLE = None  # default 429 response on lockout
+# Read the real client IP behind nginx (same trust model as the lead-form limiter):
+# count TRUSTED_PROXY_COUNT proxy hops so a forged X-Forwarded-For cannot spoof it.
+AXES_IPWARE_PROXY_COUNT = TRUSTED_PROXY_COUNT
+AXES_IPWARE_META_PRECEDENCE_ORDER = ("HTTP_X_FORWARDED_FOR", "REMOTE_ADDR")
+# Only guard the admin login path (the sole login surface); never interfere with
+# public views if an auth check ever runs there.
+AXES_ONLY_ADMIN_SITE = True
+
+# ---------------------------------------------------------------------------
 # Cache — DatabaseCache: shared across gunicorn workers (no Redis needed)
 # ---------------------------------------------------------------------------
 # The lead-form rate-limit (apps/leads/views.py) counts submissions per IP in
@@ -209,8 +263,47 @@ CACHES = {
         "LOCATION": "hopeschool_cache",
         "TIMEOUT": 300,
         "OPTIONS": {"MAX_ENTRIES": 5000},
-    }
+    },
+    # Everything a plain page view caches: landing sections and the site-wide
+    # context. In RAM, never in the database: an expired DatabaseCache key is a
+    # write, so opening a page failed with "database is locked" whenever another
+    # writer held SQLite. Each worker has its own copy; KEY_FUNCTION drops all
+    # of them as soon as content is saved (see apps/common/fresh.py).
+    "fragments": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "hopeschool-fragments",
+        "TIMEOUT": 60,
+        "KEY_FUNCTION": "apps.common.fresh.cache_key",
+    },
+    # Per-process in-memory cache for the read-mostly singletons (SiteConfig,
+    # HeroSection, SiteCopy). django-solo hits the DB on every get_solo() unless
+    # SOLO_CACHE is set; a LocMemCache serves them from RAM with no DB round-trip
+    # (a shared DatabaseCache would just swap 3 model SELECTs for 3 cache SELECTs).
+    "solo": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "hopeschool-solo",
+        "KEY_FUNCTION": "apps.common.fresh.cache_key",
+    },
 }
+
+# Touched on every content save; its time is a part of the cache keys above.
+CONTENT_STAMP = BASE_DIR / ".content-stamp"
+
+# django-solo: cache the singletons in the "solo" LocMemCache.
+SOLO_CACHE = "solo"
+SOLO_CACHE_TIMEOUT = 60  # seconds
+SOLO_CACHE_PREFIX = "solo"
+
+# The solo LocMemCache is process-global and is NOT rolled back between tests
+# (unlike the DB), so a cached singleton would leak across test methods. Disable
+# solo caching under the test runner to keep tests isolated; production keeps it.
+if TESTING:
+    SOLO_CACHE = None
+    # Landing fragment cache is not rolled back between tests and keys only on
+    # language, so cached HTML would leak across tests that render "/". Make it a
+    # no-op under the test runner (the shared "default" cache stays real so the
+    # lead rate-limit tests still exercise a genuine cross-worker backend).
+    CACHES["fragments"] = {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
 
 # ---------------------------------------------------------------------------
 # Internationalization (uz default, ru, en)
@@ -257,6 +350,11 @@ THUMBNAIL_PRESERVE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp")
 # Silent in production: a missing/unreadable source yields an empty URL
 # (the template keeps its gradient placeholder) instead of raising.
 THUMBNAIL_DEBUG = False
+# Persist each thumbnail's width/height in the DB. Without this, every
+# {% responsive_img %} re-opens and PIL-decodes each variant on EVERY render
+# just to read its dimensions (~230 decodes per landing render). With it on,
+# dimensions come back inside the existing lookup — decode happens once.
+THUMBNAIL_CACHE_DIMENSIONS = True
 
 # Upload limits (security)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024   # 12 MB
@@ -277,7 +375,7 @@ CKEDITOR_5_CONFIGS = {
             "bulletedList", "numberedList", "todoList", "outdent", "indent", "|",
             "link", "blockQuote", "insertImage", "mediaEmbed", "insertTable",
             "horizontalLine", "|",
-            "removeFormat", "sourceEditing", "|",
+            "removeFormat", "|",
             "undo", "redo",
         ],
         "height": "420px",
@@ -400,6 +498,7 @@ UNFOLD = {
     # Qo'shimcha admin CSS (CKEditor tungi rejim tuzatmasi + UI tweaks)
     "STYLES": [
         lambda request: static("css/admin_extra.css"),
+        lambda request: static("css/admin_dashboard.css"),
     ],
     "SCRIPTS": [
         lambda request: static("js/admin_sidebar.js"),

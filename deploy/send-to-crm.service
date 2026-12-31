@@ -1,0 +1,29 @@
+# Hope School — retry leads the CRM has not received yet
+#
+# Oneshot run, triggered by send-to-crm.timer. A new lead is sent right away by
+# the app; this only picks up the ones that failed. Needs CRM_KEY in .env.
+#
+# Install (alongside the .timer):
+#   sudo cp deploy/send-to-crm.service /etc/systemd/system/
+#   sudo cp deploy/send-to-crm.timer   /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now send-to-crm.timer
+
+[Unit]
+Description=Hope School — send waiting leads to the CRM
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/hopeschool
+EnvironmentFile=/home/ubuntu/hopeschool/.env
+ExecStart=/home/ubuntu/hopeschool/venv/bin/python manage.py send_to_crm
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/hopeschool

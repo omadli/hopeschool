@@ -1,9 +1,14 @@
 """Tests for apps.leads — model, form, view, badges, admin, notifications."""
+import hashlib
+import hmac
 import json
+from io import StringIO
 from unittest import mock
 
+import requests
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.management import CommandError, call_command
 from django.test import (
     Client,
     RequestFactory,
@@ -13,7 +18,9 @@ from django.test import (
 )
 from django.urls import reverse
 
+from apps.courses.models import Course
 from apps.leads.badges import new_leads_count
+from apps.leads.crm import send_to_crm
 from apps.leads.forms import LeadForm
 from apps.leads.models import Lead, LeadSource
 from apps.leads.notifications import _resolve_config, notify_new_lead
@@ -101,8 +108,13 @@ class LeadSourceModelTests(TestCase):
         src = LeadSource.resolve("instagram")
         self.assertEqual(
             src.build_link("hopeschool.uz", "ru"),
-            "https://hopeschool.uz/ru/#contact?source=instagram",
+            "https://hopeschool.uz/ru/?source=instagram#contact",
         )
+
+    def test_source_query_param_seeds_hidden_field(self):
+        # JS-off attribution: ?source=… must reach the form's hidden input.
+        html = self.client.get("/uz/?source=telegram").content.decode()
+        self.assertIn('name="source" value="telegram"', html)
 
 
 # ---------------------------------------------------------------------------
@@ -309,6 +321,33 @@ class LeadCreateViewTests(TestCase):
         self.assertFalse(body["ok"])
         # No new lead created on the 6th request
         self.assertEqual(Lead.objects.count(), 5)
+
+    # --- Origin check (cross-site spam via fetch/XHR) ---
+    @override_settings(ALLOWED_HOSTS=["hopeschool.uz"])
+    def test_matching_origin_is_accepted(self):
+        # SERVER_NAME matches ALLOWED_HOSTS so the Host header itself validates
+        # — this test is about the separate Origin check, not Django's host guard.
+        client = Client(SERVER_NAME="hopeschool.uz")
+        response = client.post(
+            LEAD_URL, self._valid_data, HTTP_ORIGIN="https://hopeschool.uz"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(json.loads(response.content)["ok"])
+
+    @override_settings(ALLOWED_HOSTS=["hopeschool.uz"])
+    def test_foreign_origin_is_rejected(self):
+        client = Client(SERVER_NAME="hopeschool.uz")
+        response = client.post(
+            LEAD_URL, self._valid_data, HTTP_ORIGIN="https://evil.example"
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(json.loads(response.content)["ok"])
+        self.assertEqual(Lead.objects.count(), 0)
+
+    def test_missing_origin_is_accepted(self):
+        # Not every client sends Origin — only a mismatch is rejected.
+        response = self._post()
+        self.assertEqual(response.status_code, 200)
 
 
 # ---------------------------------------------------------------------------
@@ -623,3 +662,145 @@ class BuildMessageSourceTests(TestCase):
         lead = Lead.objects.create(full_name="A", phone="+998901234567")
         lead.source = None  # force the fallback branch
         self.assertIn("Sayt", _build_message(lead))
+
+
+# ---------------------------------------------------------------------------
+# CRM delivery
+# ---------------------------------------------------------------------------
+@override_settings(CRM_KEY="k" * 32, CRM_URL="https://crm.example")
+class SendToCrmTests(TestCase):
+    """send_to_crm() signs and delivers a lead; the command retries the rest."""
+
+    def setUp(self):
+        cache.clear()
+        # The command also copies data from the CRM: see siteconfig/test_from_crm.py
+        pull = mock.patch("apps.leads.management.commands.send_to_crm.pull_from_crm")
+        self.pull = pull.start()
+        self.pull.return_value = False
+        self.addCleanup(pull.stop)
+        course = Course.objects.create(name="Ingliz tili", slug="ingliz-tili-crm")
+        self.lead = Lead.objects.create(
+            full_name="Lola Oʻktamova", phone="901234567", course=course,
+            message="Kechqurun", source=LeadSource.resolve("telegram"),
+            referrer="https://hopeschool.uz/uz/?source=telegram&utm_campaign=qish#contact",
+        )
+
+    def _post(self, status=200, **kwargs):
+        patcher = mock.patch("apps.leads.crm.requests.post", **kwargs)
+        post = patcher.start()
+        self.addCleanup(patcher.stop)
+        post.return_value.status_code = status
+        post.return_value.text = ""
+        return post
+
+    def _state(self):
+        self.lead.refresh_from_db()
+        return self.lead.crm_state
+
+    def test_signs_the_exact_body(self):
+        post = self._post()
+        self.assertTrue(send_to_crm(self.lead))
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+        call = post.call_args
+        self.assertEqual(call.args[0], "https://crm.example/api/open/site")
+        at, given = call.kwargs["headers"]["X-Imzo"].split(".")
+        body = call.kwargs["data"]
+        want = hmac.new(b"k" * 32, at.encode() + b"." + body, hashlib.sha256).hexdigest()
+        self.assertEqual(given, want)
+        self.assertEqual(json.loads(body), {
+            "id": f"{self.lead.pk}-{int(self.lead.created_at.timestamp())}", "name": "Lola Oʻktamova", "phone": "+998901234567",
+            "note": "Kechqurun", "course": "Ingliz tili", "source": "telegram",
+            "source_name": "Telegram", "ad": "qish",
+            "at": int(self.lead.created_at.timestamp()),
+        })
+
+    def test_failure_is_retried_by_the_command(self):
+        post = self._post(status=502)
+        self.assertFalse(send_to_crm(self.lead))
+        post.side_effect = requests.ConnectionError
+        with self.assertLogs("apps.leads.crm", "ERROR"), self.assertRaises(CommandError):
+            call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(self._state(), Lead.CrmState.WAIT)
+        post.side_effect = None
+        post.return_value.status_code = 200
+        call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+
+    def test_leads_are_sent_even_if_copying_from_the_crm_fails(self):
+        post = self._post()
+        self.pull.side_effect = ValueError
+        with self.assertLogs("apps.leads", "ERROR"):
+            call_command("send_to_crm", stdout=StringIO())
+        post.assert_called()
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+
+    def test_rejected_lead_is_not_retried(self):
+        post = self._post(status=422)
+        with self.assertLogs("apps.leads.crm", "ERROR"):
+            self.assertFalse(send_to_crm(self.lead))
+        self.assertEqual(self._state(), Lead.CrmState.BAD)
+        post.reset_mock()
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+
+    def test_recent_leads_are_offered_again_once_a_day(self):
+        Lead.objects.filter(pk=self.lead.pk).update(crm_state=Lead.CrmState.SENT)
+        old = Lead.objects.create(full_name="Eski", phone="901234568")
+        Lead.objects.filter(pk=old.pk).update(crm_state=Lead.CrmState.OLD)
+        post = self._post()
+        call_command("send_to_crm", stdout=StringIO())
+        call_command("send_to_crm", stdout=StringIO())
+        self.assertEqual(post.call_count, 1)
+
+    def test_old_leads_are_sent_only_on_request(self):
+        Lead.objects.filter(pk=self.lead.pk).update(crm_state=Lead.CrmState.OLD)
+        post = self._post()
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+        call_command("send_to_crm", "--old", stdout=StringIO())
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(self._state(), Lead.CrmState.SENT)
+
+    def test_plain_page_url_is_not_an_ad(self):
+        self.lead.referrer = "https://hopeschool.uz/uz/"
+        post = self._post()
+        send_to_crm(self.lead)
+        self.assertEqual(json.loads(post.call_args.kwargs["data"])["ad"], "")
+
+    @override_settings(CRM_KEY="")
+    def test_off_without_a_key(self):
+        post = self._post()
+        self.assertFalse(send_to_crm(self.lead))
+        call_command("send_to_crm", stdout=StringIO())
+        post.assert_not_called()
+        self.assertEqual(self._state(), Lead.CrmState.WAIT)
+
+    def test_new_lead_goes_to_both_places(self):
+        with mock.patch("apps.leads.signals.threading.Thread") as thread:
+            with self.captureOnCommitCallbacks(execute=True):
+                Lead.objects.create(full_name="Yangi", phone="901234569")
+        targets = {c.kwargs["target"].__name__ for c in thread.call_args_list}
+        self.assertEqual(targets, {"notify_new_lead", "send_to_crm"})
+
+
+@override_settings(CRM_URL="https://crm.example")
+class CrmFormPageTests(TestCase):
+    def test_embeds_the_form_and_passes_the_source(self):
+        resp = self.client.get("/f/qish-qabuli?manba=3&reklama=qish")
+        self.assertContains(
+            resp,
+            '<iframe src="https://crm.example/f/qish-qabuli?manba=3&amp;reklama=qish"',
+        )
+        self.assertContains(resp, 'content="noindex"')
+        self.assertContains(resp, 'property="og:title" content="Ariza qoldirish"')
+
+    def test_trailing_slash_opens_too(self):
+        self.assertContains(self.client.get("/f/qabul/"), 'src="https://crm.example/f/qabul"')
+
+    def test_query_cannot_leave_the_attribute(self):
+        resp = self.client.get("/f/qabul", QUERY_STRING='a="><script>alert(1)</script>')
+        self.assertNotContains(resp, "<script>alert(1)")
+
+    def test_other_addresses_are_not_forms(self):
+        for path in ("/f/", "/f/a/b", "/f/a.b"):
+            self.assertEqual(self.client.get(path, follow=True).status_code, 404, path)

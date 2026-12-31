@@ -38,10 +38,24 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -c constraints.txt
 
       - name: Django system check
         run: python manage.py check
+
+      # Production-hardening gate: run the security checks the way the live
+      # server does (DEBUG=False + real hosts + strong key) and FAIL the build
+      # on any warning, so a regression that weakens HSTS/SSL-redirect/secure
+      # cookies can never reach main. This env overrides the job-level dev env
+      # (DEBUG/SECRET_KEY/ALLOWED_HOSTS) for this step only.
+      - name: Deploy hardening check (check --deploy)
+        env:
+          DEBUG: "False"
+          SECRET_KEY: "ci-deploy-check-strong-secret-key-not-for-production-abc123"
+          ALLOWED_HOSTS: "hopeschool.uz,www.hopeschool.uz"
+          CSRF_TRUSTED_ORIGINS: "https://hopeschool.uz,https://www.hopeschool.uz"
+          SECURE_SSL_REDIRECT: "True"
+        run: python manage.py check --deploy --fail-level WARNING
 
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
@@ -51,7 +65,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # CD — deploy to the server, but ONLY on push to main and ONLY if tests pass.
-  # Connects as the ordinary 'ubuntu' user over SSH (password auth) and runs the
+  # Connects as the ordinary 'ubuntu' user over SSH (dedicated deploy key) and runs the
   # redeploy steps in-place under /home/ubuntu/hopeschool. `systemctl restart`
   # needs a NOPASSWD sudoers rule for that one command — see docs/JOYLASHTIRISH.md.
   # ---------------------------------------------------------------------------
@@ -69,16 +83,34 @@ jobs:
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}       # ubuntu
-          password: ${{ secrets.DEPLOY_PASSWORD }}   # ubuntu's login password
+          key: ${{ secrets.DEPLOY_KEY }}
           port: 22
           command_timeout: 15m
           script: |
             set -e                                    # abort on first failing command
             cd /home/ubuntu/hopeschool
+            # compilemessages below rewrites these on every deploy; left changed, they block the pull.
+            git checkout -- 'locale/*.mo'
             git pull --ff-only
-            venv/bin/pip install -r requirements.txt
+            venv/bin/pip install -r requirements.txt -c constraints.txt
             venv/bin/python manage.py migrate --noinput
-            venv/bin/python manage.py tailwind build          # BEFORE collectstatic
+            # --force: django-tailwind-cli's "up to date" check only compares
+            # source.css's mtime against the compiled output's — it has no idea
+            # templates changed, so without --force it silently no-ops on every
+            # deploy that doesn't also touch source.css (i.e. nearly all of them).
+            venv/bin/python manage.py tailwind build --force   # BEFORE collectstatic
             venv/bin/python manage.py collectstatic --noinput
             venv/bin/python manage.py compilemo               # .po -> .mo (polib)
-            sudo systemctl restart hopeschool
+            # Pre-generate thumbnails so the first real visitor doesn't pay the
+            # Pillow resize/WebP-encode cost (which can 502 a sync worker).
+            venv/bin/python manage.py warm_thumbnails || true
+            # Code that cannot start stops the deploy here; the old version keeps serving.
+            venv/bin/python manage.py check
+            # reload, not restart: gunicorn keeps its socket and swaps the workers, so
+            # visitors wait a moment instead of getting a 502. A new gunicorn version,
+            # .env value or unit file still needs `systemctl restart` by hand.
+            # The service runs as this same user, so the signal (what ExecReload sends)
+            # needs no sudo.
+            kill -HUP "$(systemctl show -p MainPID --value hopeschool)"
+            sleep 5
+            curl -fsS -o /dev/null --retry 5 --retry-delay 2 --retry-all-errors https://hopeschool.uz/uz/

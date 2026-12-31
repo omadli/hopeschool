@@ -368,6 +368,26 @@ class SiteContextProcessorTests(TestCase):
         self.assertIn("ru", codes)
         self.assertIn("en", codes)
 
+    # The test runner swaps "fragments" for a dummy; this one needs the real thing.
+    @override_settings(CACHES={"fragments": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "ctx-test"}})
+    def test_social_links_and_courses_are_cached(self):
+        """A row created after the first call isn't reflected until the TTL
+        expires — proves the second call hit cache, not the DB."""
+        from django.core.cache import caches
+
+        from apps.common.context_processors import site_context
+        from apps.courses.models import Course
+
+        caches["fragments"].clear()
+        factory = RequestFactory()
+        request = factory.get("/uz/")
+        request.LANGUAGE_CODE = "uz"
+
+        before = len(site_context(request)["lead_courses"])
+        Course.objects.create(name="Yangi kurs", slug="yangi-kurs", is_active=True)
+        after = len(site_context(request)["lead_courses"])
+        self.assertEqual(before, after)
+
 
 # ---------------------------------------------------------------------------
 # Phase 6 — Performance / Responsive images / Accessibility tests
@@ -756,6 +776,43 @@ class TranslateBackendTests(SimpleTestCase):
         self.assertIn("[ru]Qator 29", out)
 
 
+class ProtectedTermsTests(SimpleTestCase):
+    """Brand/program names must survive a round-trip through the real MT
+    engine call unchanged — Google Translate otherwise mistranslates them
+    as ordinary words (e.g. "Hope School" -> "Школа Надежды")."""
+
+    def test_protect_then_restore_roundtrip(self):
+        from apps.common.translation import _protect_terms, _restore_terms
+
+        original = "Hope School va Hope Academy va Bolajon guruhi"
+        protected = _protect_terms(original)
+        self.assertNotIn("Hope School", protected)
+        self.assertNotIn("Hope Academy", protected)
+        self.assertNotIn("Bolajon", protected)
+        self.assertEqual(_restore_terms(protected), original)
+
+    @patch("deep_translator.GoogleTranslator")
+    def test_engine_translate_restores_hope_school(self, mock_cls):
+        # Simulate the engine passing the (digit-only) placeholder through
+        # verbatim, same as the real API does — proves the restore step
+        # puts the brand name back in the translated output.
+        mock_cls.return_value.translate.return_value = "Открыта новая группа в 700200301."
+        from apps.common.translation import _engine_translate
+
+        result = _engine_translate("Hope School markazida yangi guruh ochildi.", "ru", "uz")
+        self.assertIn("Hope School", result)
+        self.assertNotIn("700200301", result)
+
+    @patch("deep_translator.GoogleTranslator")
+    def test_engine_translate_restores_bolajon(self, mock_cls):
+        mock_cls.return_value.translate.return_value = '"700200303 1" guruhi darsda.'
+        from apps.common.translation import _engine_translate
+
+        result = _engine_translate('"Bolajon 1" guruhi darsda.', "ru", "uz")
+        self.assertIn("Bolajon", result)
+        self.assertNotIn("700200303", result)
+
+
 @patch("apps.common.translation._engine_translate", _fake_engine)
 class FillTranslationsTests(TestCase):
     """fill_translations is generic over modeltranslation fields."""
@@ -1057,3 +1114,32 @@ class UserAdminSecurityTests(TestCase):
         })
         sneaky = User.objects.get(username="sneaky")
         self.assertFalse(sneaky.is_superuser)
+
+
+class RichTextSanitizeTests(SimpleTestCase):
+    """SEC-2: admin CKEditor HTML must be stripped of XSS before public render."""
+
+    def test_strips_script_and_event_handlers(self):
+        from apps.common.richtext import sanitize_rich_html
+        self.assertNotIn("<script", sanitize_rich_html("<p>a</p><script>alert(1)</script>"))
+        self.assertNotIn("onerror", sanitize_rich_html('<img src=x onerror=alert(1)>'))
+        self.assertNotIn("javascript:", sanitize_rich_html('<a href="javascript:alert(1)">x</a>'))
+
+    def test_keeps_safe_markup(self):
+        from apps.common.richtext import sanitize_rich_html
+        out = sanitize_rich_html('<p><strong>B</strong> <a href="https://x.uz">l</a></p>')
+        self.assertIn("<strong>B</strong>", out)
+        self.assertIn('href="https://x.uz"', out)
+
+    def test_iframe_host_allowlist(self):
+        from apps.common.richtext import sanitize_rich_html
+        self.assertIn("youtube.com/embed", sanitize_rich_html(
+            '<iframe src="https://www.youtube.com/embed/abc"></iframe>'))
+        # Off-allowlist host: the src is dropped (iframe left empty/harmless).
+        self.assertNotIn("evil.com", sanitize_rich_html(
+            '<iframe src="https://evil.com/x"></iframe>'))
+
+    def test_empty_input(self):
+        from apps.common.richtext import sanitize_rich_html
+        self.assertEqual(sanitize_rich_html(""), "")
+        self.assertEqual(sanitize_rich_html(None), "")

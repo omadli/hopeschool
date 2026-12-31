@@ -16,11 +16,20 @@ msgstr ""
 msgid " va boshqalar"
 msgstr "и другие"
 
+msgid "#RRGGBB. Boʻsh boʻlsa asosiy rang ishlatiladi."
+msgstr "#RRGGBB. Если оставить пустым, используется основной цвет."
+
 msgid ""
 "%(o)d ta yozuv, %(f)d ta maydon avto-tarjima qilindi. Iltimos, tekshiring."
 msgstr ""
 "%(o)d записей, %(f)d полей были переведены автоматически. Пожалуйста, "
 "проверьте."
+
+msgid "1-yorliq — qiymat"
+msgstr "1-я вкладка — значение"
+
+msgid "2-yorliq — qiymat"
+msgstr "2-я вкладка — значение"
 
 msgid ""
 "@BotFather bergan token. Boʻsh qoldirilsa, serverdagi .env qiymati "
@@ -41,11 +50,21 @@ msgstr "Название альбома"
 msgid "Analitika"
 msgstr "Аналитика"
 
+msgid "Aniqlanmagan"
+msgstr "Не определено"
+
 msgid "Ariza"
 msgstr "Заявка"
 
 msgid "Ariza oynasi (modal)"
 msgstr "Окно приложения (модальное)"
+
+msgid ""
+"Ariza qoldirganingizda: ism-familiya, telefon raqam, tanlangan kurs va "
+"ixtiyoriy izoh."
+msgstr ""
+"При оставлении заявки: имя и фамилия, номер телефона, выбранный курс и "
+"необязательный комментарий."
 
 msgid "Ariza qoldirish"
 msgstr "Оставить заявку"
@@ -53,17 +72,39 @@ msgstr "Оставить заявку"
 msgid "Arizalar"
 msgstr "Заявки"
 
-msgid "Arizalar (30 kun)"
-msgstr "Заявки (30 дней)"
+msgid "Arizalar dinamikasi"
+msgstr "Динамика заявок"
 
-msgid "Arizalar (soʻnggi 14 kun)"
-msgstr "Заявки (за последние 14 дней)"
+msgid ""
+"Arizalar faqat markazning masʼul xodimlariga (jumladan Telegram orqali) "
+"yetkaziladi. Biz maʼlumotlaringizni uchinchi shaxslarga sotmaymiz. Sayt "
+"statistikasi uchun tashqi tahlil xizmatlaridan (masalan Google Analytics, "
+"Yandex Metrica) foydalanilishi mumkin."
+msgstr ""
+"Заявки передаются только ответственным сотрудникам центра (в том числе через"
+" Telegram). Мы не продаём ваши данные третьим лицам. Для статистики сайта "
+"могут использоваться внешние аналитические сервисы (например Google "
+"Analytics, Yandex Metrica)."
 
 msgid "Arizalar holati boʻyicha"
 msgstr "По статусу заявок"
 
+msgid ""
+"Arizalar siz bilan bogʻlanish uchun zarur boʻlgan muddat davomida saqlanadi."
+" Tashrif loglari cheklangan muddatdan soʻng avtomatik oʻchiriladi."
+msgstr ""
+"Заявки хранятся столько, сколько необходимо для связи с вами. Логи посещений"
+" автоматически удаляются по истечении ограниченного срока."
+
+msgid ""
+"Arizangiz boʻyicha siz bilan bogʻlanish va kurslar haqida maʼlumot berish."
+msgstr "Связь с вами по вашей заявке и предоставление информации о курсах."
+
 msgid "Arizangiz qabul qilindi!"
 msgstr "Ваша заявка принята!"
+
+msgid "Asliga qaytarish"
+msgstr "Сбросить масштаб"
 
 msgid "Asosiy kontentga oʻtish"
 msgstr "Перейти к основному содержанию"
@@ -100,6 +141,11 @@ msgstr "Метка (тег)"
 
 msgid "Belgilanmasa, bu adminga arizalar yuborilmaydi."
 msgstr "Если снять отметку, заявки этому администратору не отправляются."
+
+msgid "Belgilansa, paneldagi token oʻchiriladi va .env qiymati ishlatiladi."
+msgstr ""
+"Если отмечено, токен в панели будет удалён, и будет использовано значение из"
+" .env."
 
 msgid "Bilimga ishonchni mustahkamlaymiz"
 msgstr "Укрепляем доверие к знаниям"
@@ -143,6 +189,9 @@ msgstr "Блоки главной страницы"
 msgid "Bosh sahifa videosi"
 msgstr "Видео на главной странице"
 
+msgid "Boshlanish sanasi"
+msgstr "Дата начала"
+
 msgid "Boshqa"
 msgstr "Прочее"
 
@@ -161,10 +210,12 @@ msgstr "Бот"
 msgid ""
 "Bot tokenini kiriting, soʻng «Telegram qabul qiluvchilar» boʻlimida "
 "arizalarni qabul qiladigan adminlarni qoʻshing — bir nechta admin qoʻshish "
-"mumkin."
+"mumkin. Xavfsizlik uchun token bir marta yoziladi va qaytadan "
+"koʻrsatilmaydi."
 msgstr ""
 "Введите токен бота, затем в разделе «Получатели Telegram» добавьте "
-"администраторов, принимающих заявки — можно добавить несколько."
+"администраторов, принимающих заявки, — можно добавить несколько. Из "
+"соображений безопасности токен вводится один раз и больше не отображается."
 
 msgid "Boʻlim"
 msgstr "Раздел"
@@ -178,17 +229,32 @@ msgstr "Браузер"
 msgid "Brauzer maʼlumoti"
 msgstr "Данные браузера"
 
+msgid "Brauzer, qurilma va operatsion tizim"
+msgstr "Браузер, устройство и операционная система"
+
+msgid "Brauzerlar"
+msgstr "Браузеры"
+
 msgid "Brending"
 msgstr "Брендинг"
 
 msgid "Bu brauzerda kamera ishlamaydi. Havolani qoʻlda kiriting."
 msgstr "В этом браузере камера не работает. Введите ссылку вручную."
 
+msgid "Bu davrda maʼlumot yoʻq."
+msgstr "За этот период нет данных."
+
 msgid "Bu oy"
 msgstr "В этом месяце"
 
-msgid "Bugungi tashriflar"
-msgstr "Визиты сегодня"
+msgid "Bu yilda sertifikat topilmadi."
+msgstr "В этом году сертификатов не найдено."
+
+msgid "Butun davr"
+msgstr "За всё время"
+
+msgid "Butun ekran"
+msgstr "Полный экран"
 
 msgid "CEFR / havola (QR skaner)"
 msgstr "CEFR / ссылка (QR-сканер)"
@@ -200,6 +266,20 @@ msgstr ""
 "Введите ссылку на сертификат CEFR или отсканируйте QR-код — при сохранении "
 "PDF преобразуется в изображение и определяется имя ученика."
 
+msgid "CRM"
+msgstr "CRM"
+
+msgid "CRM qabul qilmadi"
+msgstr "CRM не приняла"
+
+msgid "CRM'da"
+msgstr "В CRM"
+
+msgid "Chap yuqoridagi yorliq, masalan «IELTS 7.5» ('oʻrtacha' izohi bilan)."
+msgstr ""
+"Метка в левом верхнем углу, например «IELTS 7.5» (с примечанием «в "
+"среднем»)."
+
 msgid "Chat ID"
 msgstr "Chat ID"
 
@@ -210,11 +290,20 @@ msgstr ""
 "Chat ID должен быть числом (например: 123456789 или -1001234567890) либо в "
 "виде @username."
 
+msgid "Chiqib ketish darajasi"
+msgstr "Показатель отказов"
+
 msgid "Chop etilgan"
 msgstr "Опубликовано"
 
 msgid "Chop etilgan sana"
 msgstr "Дата публикации"
+
+msgid "Cookie va lokal saqlash"
+msgstr "Cookie и локальное хранилище"
+
+msgid "Dark"
+msgstr "Тёмная"
 
 msgid "Darsga yoziling"
 msgstr "Записаться на урок"
@@ -225,8 +314,8 @@ msgstr "Страна"
 msgid "Davlat kodi"
 msgstr "Код страны"
 
-msgid "Davlatlar boʻyicha tashriflar"
-msgstr "Посещения по странам"
+msgid "Davlatlar"
+msgstr "Страны"
 
 msgid "Davomiyligi"
 msgstr "Длительность"
@@ -252,10 +341,8 @@ msgstr "Активен"
 msgid "Faol / chop etilgan"
 msgstr "Активный/опубликованный"
 
-msgid "Faqat maxsus embed kerak bo‘lsa to‘ldiring. Bo‘sh qoldirilsa, "
-msgstr ""
-"Заполняйте только в том случае, если вам нужна индивидуальная вставка. Если "
-"оставить пустым,"
+msgid "Faqat maxsus Google embed kerak bo‘lsa to‘ldiring. Bo‘sh "
+msgstr "Заполняйте, только если нужен особый Google embed. Пустое "
 
 msgid "Favicon"
 msgstr "Favicon"
@@ -314,11 +401,18 @@ msgstr "Галерея видео"
 msgid "Google Analytics 4 ID"
 msgstr "ID Google Analytics 4"
 
+msgid ""
+"Google Analytics ID G-XXXXXXX (yoki UA-XXXX-Y) koʻrinishida boʻlishi kerak."
+msgstr "Google Analytics ID должен быть в формате G-XXXXXXX (или UA-XXXX-Y)."
+
 msgid "Google Maps embed"
 msgstr "Встраивание Google Maps"
 
 msgid "Google verification"
 msgstr "Подтверждение Google"
+
+msgid "Google xarita — qo‘lda override (ixtiyoriy)"
+msgstr "Google Карта — ручное переопределение (необязательно)"
 
 msgid "Grafik"
 msgstr "График"
@@ -328,6 +422,15 @@ msgstr "Группа"
 
 msgid "Guruh hajmi"
 msgstr "Размер группы"
+
+msgid "Hali manba yoʻq."
+msgstr "Пока нет источников."
+
+msgid "Hamkor"
+msgstr "Партнёр"
+
+msgid "Hamkorlar"
+msgstr "Партнёры"
 
 msgid "Havola"
 msgstr "Ссылка"
@@ -340,17 +443,36 @@ msgstr ""
 msgid "Havoladan qayta import qilish (PDF→rasm + ism)"
 msgstr "Повторно импортировать по ссылке (PDF→изображение + имя)"
 
+msgid "Havolani ochish"
+msgstr "Открыть ссылку"
+
+msgid "Hero blokidagi katta rasm/poster."
+msgstr "Большое изображение/постер в блоке Hero."
+
 msgid "Hero bo'limi"
 msgstr "Раздел героев"
 
+msgid "Hero rasmi ustidagi kichik kartalardagi raqamlar."
+msgstr "Цифры на маленьких карточках над изображением героя."
+
 msgid "Hero tepasidagi kichik yorliq (masalan, shahar)."
 msgstr "Небольшая вкладка над Героем (например, городом)."
+
+msgid "Himoyalangan"
+msgstr "Защищено"
 
 msgid "Hisob / matematika"
 msgstr "Счёт / математика"
 
 msgid "Holat"
 msgstr "Статус"
+
+msgid ""
+"Hope School maxfiylik siyosati: qanday maʼlumotlar yigʻiladi va qanday "
+"ishlatiladi."
+msgstr ""
+"Политика конфиденциальности Hope School: какие данные собираются и как "
+"используются."
 
 msgid "Hozircha rasm yo'q."
 msgstr "Пока нет изображений."
@@ -403,14 +525,17 @@ msgstr "Комментарий"
 msgid "Jami"
 msgstr "Итого"
 
-msgid "Jami tashriflar"
-msgstr "Всего визитов"
-
 msgid "Jamoa"
 msgstr "Команда"
 
 msgid "Jamoamiz bilan tanishing"
 msgstr "Познакомьтесь с нашей командой"
+
+msgid "Jonli"
+msgstr "В реальном времени"
+
+msgid "Joylashuv"
+msgstr "Местоположение"
 
 msgid "Joylashuv (xaritadan tanlang)"
 msgstr "Местоположение (выберите на карте)"
@@ -421,11 +546,20 @@ msgstr "Местоположение задаётся в админ-панели
 msgid "Juda koʻp soʻrov. Birozdan soʻng urinib koʻring."
 msgstr "Слишком много запросов. Пожалуйста, повторите попытку позже."
 
+msgid "Kam"
+msgstr "Мало"
+
 msgid "Kamera ochilmoqda…"
 msgstr "Открывается камера…"
 
 msgid "Kameraga ruxsat berilmadi:"
 msgstr "Доступ к камере запрещён:"
+
+msgid "Kattalashtirish"
+msgstr "Приблизить"
+
+msgid "Kechirasiz, siz qidirgan sahifa mavjud emas yoki koʻchirilgan."
+msgstr "Извините, запрашиваемая страница не существует или была перемещена."
 
 msgid "Kenglik (lat)"
 msgstr "Широта (lat)"
@@ -441,6 +575,9 @@ msgstr "Меньший номер отображается выше."
 
 msgid "Kichik sarlavha"
 msgstr "Подзаголовок"
+
+msgid "Kichiklashtirish"
+msgstr "Отдалить"
 
 msgid "Kimligini eslatuvchi nom (masalan: Direktor). Ixtiyoriy."
 msgstr "Напоминающее имя (например: Директор). Необязательно."
@@ -472,6 +609,12 @@ msgstr "Контакт - кнопка отправить"
 msgid "Kontaktlar"
 msgstr "Контакты"
 
+msgid "Koʻp"
+msgstr "Много"
+
+msgid "Koʻrish"
+msgstr "Просмотры"
+
 msgid "Kurs"
 msgstr "Курс"
 
@@ -490,14 +633,20 @@ msgstr "Категории курсов"
 msgid "Kurslar"
 msgstr "Курсы"
 
-msgid "Kurslar / oʻqituvchilar"
-msgstr "Курсы / преподаватели"
-
 msgid "Kursni tanlang (ixtiyoriy)"
 msgstr "Выберите курс (необязательно)"
 
+msgid "Kutmoqda"
+msgstr "Ожидает"
+
 msgid "Lavozim / yo'nalish"
 msgstr "Должность / направление"
+
+msgid "Lidlar"
+msgstr "Лиды"
+
+msgid "Light"
+msgstr "Светлая"
 
 msgid "Logo"
 msgstr "Логотип"
@@ -505,8 +654,17 @@ msgstr "Логотип"
 msgid "MP4/WebM. Havola berilsa, shart emas."
 msgstr "MP4/ВебМ. Это не обязательно, если есть ссылка."
 
+msgid "Mahalliy tarmoq"
+msgstr "Локальная сеть"
+
 msgid "Manba"
 msgstr "Источник"
+
+msgid "Manbalar"
+msgstr "Источники"
+
+msgid "Manbalar boʻyicha lidlar (CRM)"
+msgstr "Лиды по источникам (CRM)"
 
 msgid "Manzil"
 msgstr "Адрес"
@@ -520,8 +678,28 @@ msgstr "Новости центра"
 msgid "Masalan: hopeschool.uz (protokolsiz). Sitemap/canonical uchun."
 msgstr "Например: hopeschool.uz (без протокола). Для sitemap/canonical."
 
+msgid "Material Symbols nomi (masalan: public). Rasm boʻlmaganda ishlatiladi."
+msgstr ""
+"Название Material Symbols (например: public). Используется, если нет "
+"изображения."
+
 msgid "Matn"
 msgstr "Текст"
+
+msgid "Maxfiylik siyosati"
+msgstr "Политика конфиденциальности"
+
+msgid "Maʼlumotlar kim bilan ulashiladi"
+msgstr "С кем передаются данные"
+
+msgid "Maʼlumotlardan qanday foydalaniladi"
+msgstr "Как используются данные"
+
+msgid "Maʼlumotlarni saqlash muddati"
+msgstr "Срок хранения данных"
+
+msgid "Maʼlumotlarni yuklab boʻlmadi."
+msgstr "Не удалось загрузить данные."
 
 msgid "Menyu"
 msgstr "Меню"
@@ -583,6 +761,9 @@ msgstr "Почему мы — карточка"
 msgid "Nega biz — kartalar"
 msgstr "Почему мы — карточки"
 
+msgid "Nomaʼlum"
+msgstr "Неизвестно"
+
 msgid "Nomi"
 msgstr "Название"
 
@@ -610,6 +791,12 @@ msgstr "Назад"
 msgid "Operatsion tizim"
 msgstr "Операционная система"
 
+msgid "Operatsion tizimlar"
+msgstr "Операционные системы"
+
+msgid "Oxirgi yangilanish"
+msgstr "Последнее обновление"
+
 msgid "Oyna — matn"
 msgstr "Окно - текст"
 
@@ -631,8 +818,36 @@ msgstr "Стал учеником"
 msgid "Oʻquvchilarimiz sertifikatlari"
 msgstr "Сертификаты наших учеников"
 
+msgid "Oʻrtacha davomiylik"
+msgstr "Средняя длительность"
+
+msgid ""
+"Oʻzingiz haqingizdagi maʼlumotlarni koʻrish, tuzatish yoki oʻchirishni "
+"soʻrashingiz mumkin. Buning uchun quyidagi aloqa maʼlumotlari orqali "
+"bogʻlaning."
+msgstr ""
+"Вы можете запросить просмотр, исправление или удаление своих данных. Для "
+"этого свяжитесь с нами по указанным ниже контактам."
+
+msgid ""
+"O‘quvchilarimizning erishgan natijalari (CEFR va boshqa sertifikatlar) "
+"yutuqlar namunasi sifatida saytda e’lon qilinishi mumkin. Bunda sertifikat "
+"tasviri va o‘quvchi ismi ko‘rsatiladi. Ular faqat o‘quvchi yoki uning "
+"qonuniy vakili roziligi bilan joylashtiriladi. Sertifikatingizni saytdan "
+"olib tashlashni istasangiz, quyidagi aloqa orqali murojaat qiling — biz "
+"zudlik bilan o‘chiramiz."
+msgstr ""
+"Результаты наших учеников (CEFR и другие сертификаты) могут публиковаться на"
+" сайте как примеры достижений. При этом показываются изображение сертификата"
+" и имя ученика. Они размещаются только с согласия ученика или его законного "
+"представителя. Если вы хотите убрать свой сертификат с сайта, свяжитесь с "
+"нами по указанным контактам — мы удалим его незамедлительно."
+
 msgid "PDF fayl"
 msgstr "PDF-файл"
+
+msgid "PDF havoladan avtomatik aniqlanadi (topilsa)."
+msgstr "Определяется автоматически по ссылке на PDF (если найдено)."
 
 msgid "Planshet"
 msgstr "Планшет"
@@ -646,8 +861,14 @@ msgstr "Наведите камеру на QR-код…"
 msgid "Qalqon (kafolat)"
 msgstr "Щит (гарантия)"
 
+msgid "Qanday maʼlumotlar yigʻiladi"
+msgstr "Какие данные собираются"
+
 msgid "Qaysi kurs?"
 msgstr "Какой курс?"
+
+msgid "Qayta urinish"
+msgstr "Повторить"
 
 msgid "Qidirish"
 msgstr "Поиск"
@@ -670,6 +891,9 @@ msgstr "Красным цветом"
 msgid "Qo'shimcha telefon"
 msgstr "Дополнительный телефон"
 
+msgid "Qoʻllash"
+msgstr "Применить"
+
 msgid "Qoʻngʻiroq"
 msgstr "Позвонить"
 
@@ -679,6 +903,9 @@ msgstr "Дополнительный комментарий"
 msgid "Qoʻshimcha izoh (ixtiyoriy)"
 msgstr "Дополнительный комментарий (необязательно)"
 
+msgid "Qurilma"
+msgstr "Устройство"
+
 msgid "Qurilma turi"
 msgstr "Тип устройства"
 
@@ -687,6 +914,9 @@ msgstr "Устройства"
 
 msgid "Rad etildi"
 msgstr "Отклонена"
+
+msgid "Rang"
+msgstr "Цвет"
 
 msgid "Raqam"
 msgstr "Число"
@@ -701,14 +931,29 @@ msgstr ""
 msgid "Rasm"
 msgstr "Изображение"
 
+msgid "Rasm (hisobot uchun)"
+msgstr "Изображение (для отчёта)"
+
 msgid "Rasm, PDF yoki tashqi havoladan kamida bittasini kiriting."
 msgstr "Укажите хотя бы одно: изображение, PDF или внешнюю ссылку."
+
+msgid "Rasmni kattalashtirish"
+msgstr "Увеличить изображение"
+
+msgid "Referrer"
+msgstr "Реферер"
 
 msgid "Rejimni almashtirish"
 msgstr "Сменить тему"
 
 msgid "Roli"
 msgstr "Роль"
+
+msgid "Roʻyxat"
+msgstr "Список"
+
+msgid "Ruxsat etilmagan manba."
+msgstr "Недопустимый источник."
 
 msgid "SEO"
 msgstr "SEO"
@@ -719,11 +964,17 @@ msgstr "SEO-заголовок"
 msgid "SEO tavsif"
 msgstr "SEO-описание"
 
-msgid "Sahifa"
-msgstr "Страница"
+msgid "Sahifa koʻrishlari"
+msgstr "Просмотры страниц"
+
+msgid "Sahifa topilmadi"
+msgstr "Страница не найдена"
 
 msgid "Sahifalar"
 msgstr "Страницы"
+
+msgid "Saqlangan tokenni oʻchirish"
+msgstr "Удалить сохранённый токен"
 
 msgid "Sarlavha"
 msgstr "Заголовок"
@@ -755,8 +1006,22 @@ msgstr "Часть перед названием сайта."
 msgid "Sayt sozlamalari"
 msgstr "Настройки сайта"
 
+msgid ""
+"Sayt tanlagan tilingiz va yorugʻ/qorongʻu rejimni brauzeringizda saqlaydi. "
+"Statistika xizmatlari oʻz cookie fayllaridan foydalanishi mumkin."
+msgstr ""
+"Сайт сохраняет в вашем браузере выбранный язык и светлую/тёмную тему. "
+"Сервисы статистики могут использовать свои cookie-файлы."
+
 msgid "Saytda ko'rsatilsin"
 msgstr "Показывать на сайте"
+
+msgid ""
+"Saytga tashrif buyurganingizda avtomatik: IP-manzil, brauzer turi va "
+"koʻrilgan sahifalar (statistika uchun)."
+msgstr ""
+"При посещении сайта автоматически: IP-адрес, тип браузера и просмотренные "
+"страницы (для статистики)."
 
 msgid "Saytni koʻrish"
 msgstr "Посмотреть сайт"
@@ -764,14 +1029,23 @@ msgstr "Посмотреть сайт"
 msgid "Sertifikat"
 msgstr "Сертификат"
 
+msgid "Sertifikat olingan sanasi"
+msgstr "Дата получения сертификата"
+
 msgid "Sertifikatlar"
 msgstr "Сертификаты"
+
+msgid "Sertifikatlar (o‘quvchi yutuqlari)"
+msgstr "Сертификаты (достижения учеников)"
 
 msgid "Shior"
 msgstr "Слоган"
 
 msgid "Show all"
 msgstr "Показать все"
+
+msgid "Sizning huquqlaringiz"
+msgstr "Ваши права"
 
 msgid "Slug"
 msgstr "Слаг"
@@ -785,6 +1059,27 @@ msgstr "Количество"
 msgid "Sozlamalar"
 msgstr "Настройки"
 
+msgid "Soʻnggi 1 soat"
+msgstr "Последний час"
+
+msgid "Soʻnggi 1 yil"
+msgstr "Последний год"
+
+msgid "Soʻnggi 24 soat"
+msgstr "Последние 24 часа"
+
+msgid "Soʻnggi 3 oy"
+msgstr "Последние 3 месяца"
+
+msgid "Soʻnggi 30 kun"
+msgstr "Последние 30 дней"
+
+msgid "Soʻnggi 6 oy"
+msgstr "Последние 6 месяцев"
+
+msgid "Soʻnggi 7 kun"
+msgstr "Последние 7 дней"
+
 msgid "Statistika"
 msgstr "Статистика"
 
@@ -793,6 +1088,12 @@ msgstr "Статистический показатель"
 
 msgid "Statistika raqamlari"
 msgstr "Статистические показатели"
+
+msgid "Suzuvchi yorliqlar"
+msgstr "Плавающие метки"
+
+msgid "System"
+msgstr "Системная"
 
 msgid "Tajriba (yil)"
 msgstr "Опыт (лет)"
@@ -809,6 +1110,9 @@ msgstr ""
 
 msgid "Tanlangan"
 msgstr "Избранное"
+
+msgid "Tanlangan davr"
+msgstr "Выбранный период"
 
 msgid "Tanlangan yozuvlarda boʻsh tarjima maydoni topilmadi."
 msgstr "В выбранных записях не найдено пустое поле перевода."
@@ -828,14 +1132,11 @@ msgstr "Внешняя ссылка"
 msgid "Tashrif"
 msgstr "Визит"
 
+msgid "Tashrifchi"
+msgstr "Посетители"
+
 msgid "Tashriflar"
 msgstr "Визиты"
-
-msgid "Tashriflar (30 kun)"
-msgstr "Визиты (30 дней)"
-
-msgid "Tashriflar (soʻnggi 14 kun)"
-msgstr "Посещения (последние 14 дней)"
 
 msgid "Tavsif"
 msgstr "Описание"
@@ -870,6 +1171,9 @@ msgstr "Получатели Telegram"
 msgid "Telegramga yuborildi"
 msgstr "Отправлено в Telegram"
 
+msgid "Texnologiyalar"
+msgstr "Технологии"
+
 msgid "Til"
 msgstr "Язык"
 
@@ -889,6 +1193,9 @@ msgstr ""
 msgid "To'liq tavsif"
 msgstr "Полное описание"
 
+msgid "Token holati"
+msgstr "Статус токена"
+
 msgid "Top kurs (qizil belgi)"
 msgstr "Топ-курс (красная метка)"
 
@@ -900,6 +1207,12 @@ msgstr "Топ страниц"
 
 msgid "Topildi:"
 msgstr "Найдено:"
+
+msgid "Toʻgʻridan-toʻgʻri"
+msgstr "Прямые заходы"
+
+msgid "Tugash sanasi"
+msgstr "Дата окончания"
 
 msgid "Tugmalar"
 msgstr "Кнопки"
@@ -916,6 +1229,9 @@ msgstr "УЗ → RU/EN автоперевод"
 msgid "UZ → RU/EN avto-tarjima (boʻsh maydonlarni toʻldirish)"
 msgstr "УЗ → RU/EN автоперевод (заполните поля)"
 
+msgid "Ulanishdan oldingi"
+msgstr "До подключения"
+
 msgid "Uzunlik (lng)"
 msgstr "Долгота (lng)"
 
@@ -924,6 +1240,9 @@ msgstr "Время"
 
 msgid "Veb-sayt"
 msgstr "Веб-сайт"
+
+msgid "Veb-sayt (ixtiyoriy)"
+msgstr "Веб-сайт (необязательно)"
 
 msgid "Video"
 msgstr "Видео"
@@ -934,8 +1253,8 @@ msgstr "Видео файл"
 msgid "Video havola"
 msgstr "Ссылка на видео"
 
-msgid "Xarita — qo‘lda override (ixtiyoriy)"
-msgstr "Карта – ручное управление (опционально)"
+msgid "Xarita"
+msgstr "Карта"
 
 msgid "Xaritani bosib yoki qidirib joylashuvni tanlang. "
 msgstr "Выберите местоположение, кликнув по карте или через поиск. "
@@ -945,20 +1264,31 @@ msgstr ""
 "Нажмите на карту или перетащите иконку — координаты заполнятся "
 "автоматически."
 
-msgid "Yandex Maps embed"
-msgstr "Встраивание Yandex Maps"
+msgid "Xatolik yuz berdi. Iltimos, qaytadan urinib koʻring."
+msgstr "Произошла ошибка. Пожалуйста, попробуйте ещё раз."
+
+msgid "Xavfsizlik uchun saqlangan token qayta koʻrsatilmaydi. "
+msgstr ""
+"Из соображений безопасности сохранённый токен больше не отображается. "
+
+msgid ""
+"Xizmat sifatini va sayt ishlashini yaxshilash (umumlashtirilgan statistika)."
+msgstr "Улучшение качества услуг и работы сайта (обобщённая статистика)."
 
 msgid "Yandex Metrica ID"
 msgstr "ID Yandex Metrica"
+
+msgid ""
+"Yandex Metrica ID faqat raqamlardan iborat boʻlishi kerak (masalan: "
+"12345678)."
+msgstr ""
+"Yandex Metrica ID должен состоять только из цифр (например: 12345678)."
 
 msgid "Yandex verification"
 msgstr "Подтверждение Yandex"
 
 msgid "Yangi"
 msgstr "Новая"
-
-msgid "Yangi arizalar"
-msgstr "Новые заявки"
 
 msgid "Yangilangan"
 msgstr "Обновлено"
@@ -1005,6 +1335,9 @@ msgstr "Направления"
 msgid "Yoʻnaltiruvchi"
 msgstr "Источник перехода"
 
+msgid "Yuborilmoqda…"
+msgstr "Отправка…"
+
 msgid "Yulduz"
 msgstr "Звезда"
 
@@ -1020,6 +1353,18 @@ msgstr "в среднем"
 
 msgid "yangi oʻquvchi"
 msgstr "новых учеников"
+
+msgid "«Bu oy … yangi oʻquvchi» yorlig'idagi raqam, masalan «100+»."
+msgstr "Число в метке «В этом месяце … новых учеников», например «100+»."
+
+msgid "• .env qiymati ishlatiladi"
+msgstr "• используется значение из .env"
+
+msgid "✓ Oʻrnatilgan (panel)"
+msgstr "✓ Установлен (панель)"
+
+msgid "✗ Oʻrnatilmagan"
+msgstr "✗ Не установлен"
 
 msgid "📷 QR kodni skanerlash"
 msgstr "📷 Сканировать QR-код"
@@ -1072,9 +1417,6 @@ msgstr "Нажмите, чтобы скачать"
 msgid "Close"
 msgstr "Закрыть"
 
-msgid "Dark"
-msgstr "Тёмная"
-
 msgid "Delete"
 msgstr "Удалить"
 
@@ -1095,9 +1437,6 @@ msgstr "Вернуться назад"
 
 msgid "Hide counts"
 msgstr "Скрыть количество"
-
-msgid "Light"
-msgstr "Светлая"
 
 msgid "Log in again"
 msgstr "Войдите снова"
@@ -1135,6 +1474,9 @@ msgstr "Удалить"
 msgid "Reset filters"
 msgstr "Сбросить фильтры"
 
+msgid "Return to site"
+msgstr "Вернуться на сайт"
+
 msgid "Run"
 msgstr "Выполнить"
 
@@ -1168,9 +1510,6 @@ msgstr "Выбрать все строки"
 msgid "Show counts"
 msgstr "Показать количество"
 
-msgid "System"
-msgstr "Системная"
-
 msgid "This item will be deleted."
 msgstr "Этот элемент будет удален."
 
@@ -1198,6 +1537,9 @@ msgstr "Посмотреть"
 msgid "View site"
 msgstr "Посмотреть сайт"
 
+msgid "Welcome back to"
+msgstr "С возвращением в"
+
 msgid "Nothing matched your search"
 msgstr "Ничего не соответствует вашему запросу"
 
@@ -1206,3 +1548,15 @@ msgstr "Выбрать запись"
 
 msgid "Submit"
 msgstr "Отправить"
+
+msgid "Xaritada koʻrish"
+msgstr "Показать на карте"
+
+msgid "Kimlar"
+msgstr "Кто"
+
+msgid "Odamlar"
+msgstr "Люди"
+
+msgid "Botlar"
+msgstr "Боты"

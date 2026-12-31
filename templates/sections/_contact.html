@@ -13,13 +13,13 @@
     <div class="grid lg:grid-cols-2 gap-5 lg:gap-6 items-stretch">
       {# form #}
       <div class="sr rounded-card surface-card border bd shadow-strong p-6 sm:p-7">
-        <form action="{% url 'lead_create' %}" method="post" onsubmit="return previewSubmit(event)" class="space-y-3.5">
+        <form action="{% url 'lead_create' %}" method="post" onsubmit="return previewSubmit(event)" data-generic-error="{% translate 'Xatolik yuz berdi. Iltimos, qaytadan urinib koʻring.' %}" class="space-y-3.5">
           {% csrf_token %}
           <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-          <input type="hidden" name="source" value="site">
+          <input type="hidden" name="source" value="{{ lead_source_qs|default:'site' }}">
           <div class="grid sm:grid-cols-2 gap-3.5">
             <div><label for="cf_name" class="block text-[13px] font-semibold mb-1.5">{% translate "Ism familiya" %} *</label><input required type="text" name="full_name" id="cf_name" placeholder="{% translate 'Ismingiz' %}" class="w-full rounded-xl border bd bg-alt px-4 py-3 text-[15px] outline-none focus:border-brand-blue-400 focus:ring-4 focus:ring-brand-blue-100 dark:focus:ring-brand-blue-500/20 transition"></div>
-            <div><label for="cf_phone" class="block text-[13px] font-semibold mb-1.5">{% translate "Telefon raqam" %} *</label><input required type="tel" name="phone" id="cf_phone" placeholder="+998 __ ___ __ __" class="w-full rounded-xl border bd bg-alt px-4 py-3 text-[15px] outline-none focus:border-brand-blue-400 focus:ring-4 focus:ring-brand-blue-100 dark:focus:ring-brand-blue-500/20 transition"></div>
+            <div><label for="cf_phone" class="block text-[13px] font-semibold mb-1.5">{% translate "Telefon raqam" %} *</label><input required type="tel" inputmode="tel" name="phone" id="cf_phone" placeholder="+998 __ ___ __ __" class="w-full rounded-xl border bd bg-alt px-4 py-3 text-[15px] outline-none focus:border-brand-blue-400 focus:ring-4 focus:ring-brand-blue-100 dark:focus:ring-brand-blue-500/20 transition"></div>
           </div>
           <div><label for="cf_course" class="block text-[13px] font-semibold mb-1.5">{% translate "Qaysi kurs?" %}</label>
             <select name="course" id="cf_course" class="w-full rounded-xl border bd bg-alt px-4 py-3 text-[15px] outline-none focus:border-brand-blue-400 focus:ring-4 focus:ring-brand-blue-100 dark:focus:ring-brand-blue-500/20 transition">
@@ -30,15 +30,15 @@
           <div><label for="cf_message" class="block text-[13px] font-semibold mb-1.5">{% translate "Qoʻshimcha izoh" %}</label>
             <textarea name="message" id="cf_message" rows="3" placeholder="{% translate 'Savolingiz yoki qoʻshimcha maʼlumot…' %}" class="w-full rounded-xl border bd bg-alt px-4 py-3 text-[15px] outline-none focus:border-brand-blue-400 focus:ring-4 focus:ring-brand-blue-100 dark:focus:ring-brand-blue-500/20 transition resize-none"></textarea>
           </div>
-          <p data-form-error class="hidden text-[13px] font-medium text-brand-red-600" role="alert" aria-live="polite"></p>
-          <button type="submit" class="w-full rounded-pill bg-brand-red-600 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-brand-red-700 hover:-translate-y-0.5" style="box-shadow:0 12px 26px -10px rgba(192,26,32,.55)">{{ site_copy.lead_submit_label }}</button>
+          <p data-form-error class="hidden text-[13px] font-medium text-brand-red-600" role="alert"></p>
+          <button type="submit" data-sending="{% translate 'Yuborilmoqda…' %}" class="w-full rounded-pill bg-brand-red-600 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-brand-red-700 hover:-translate-y-0.5 disabled:opacity-70" style="box-shadow:0 12px 26px -10px rgba(192,26,32,.55)">{{ site_copy.lead_submit_label }}</button>
         </form>
       </div>
 
       {# map (matches form height on desktop) #}
       <div class="sr rounded-card overflow-hidden border bd grad-cap relative min-h-[340px] lg:min-h-0" data-map>
-        {% if site_config.google_maps_embed %}
-          <div class="absolute inset-0 [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0">{{ site_config.google_maps_embed|safe }}</div>
+        {% if site_config.safe_google_maps_embed %}
+          <div class="absolute inset-0 [&_iframe]:w-full [&_iframe]:h-full [&_iframe]:border-0">{{ site_config.safe_google_maps_embed }}</div>
         {% elif gsrc %}
           <div class="absolute right-3 top-3 z-[1] flex gap-1 rounded-pill surface-card border bd p-0.5 text-[13px] font-semibold shadow-soft">
             <button type="button" data-map-tab="g" class="px-3.5 py-1.5 rounded-pill bg-brand-blue-500 text-white">Google</button>
@@ -59,7 +59,12 @@
     <div class="sr mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">
         <span class="grid place-items-center h-10 w-10 rounded-xl bg-brand-blue-50 dark:bg-brand-blue-500/15 text-brand-blue-600 dark:text-brand-blue-300 shrink-0">{% icon "location" size=18 %}</span>
-        <div><div class="font-display font-bold text-[14px]">{% translate "Manzil" %}</div><div class="text-[13.5px] txt-soft">{{ site_config.address|default:"Buxoro, Romitan, Bogʻiturkon" }}</div></div>
+        <div><div class="font-display font-bold text-[14px]">{% translate "Manzil" %}</div>{% for b in branches %}
+          <div class="mt-1 text-[13.5px] txt-soft">
+            <span class="font-semibold">{{ b.name }}</span>{% if b.address %}<br>{{ b.address }}{% endif %}
+            {% if b.map_url %}<br><a href="{{ b.map_url }}" target="_blank" rel="noopener" class="text-brand-blue-600 dark:text-brand-blue-300 hover:underline">{% translate "Xaritada koʻrish" %}</a>{% endif %}
+          </div>{% empty %}<div class="text-[13.5px] txt-soft">{{ site_config.address|default:"Buxoro, Romitan, Bogʻiturkon" }}</div>{% endfor %}
+        </div>
       </div>
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">
         <span class="grid place-items-center h-10 w-10 rounded-xl bg-brand-blue-50 dark:bg-brand-blue-500/15 text-brand-blue-600 dark:text-brand-blue-300 shrink-0">{% icon "phone" size=18 %}</span>
@@ -67,6 +72,7 @@
           <div class="font-display font-bold text-[14px]">{% translate "Telefon" %}</div>
           {% if site_config.phone_primary %}<a href="tel:{{ site_config.phone_primary }}" class="block text-[13.5px] txt-soft hover:text-brand-blue-600">{{ site_config.phone_primary|phone_display }}</a>{% endif %}
           {% if site_config.phone_secondary %}<a href="tel:{{ site_config.phone_secondary }}" class="block text-[13.5px] txt-soft hover:text-brand-blue-600">{{ site_config.phone_secondary|phone_display }}</a>{% endif %}
+          {% if site_config.working_hours %}<div class="mt-1 text-[13.5px] txt-soft">{{ site_config.working_hours }}</div>{% endif %}
         </div>
       </div>
       <div class="rounded-card surface-card border bd p-4 flex gap-3 items-start">

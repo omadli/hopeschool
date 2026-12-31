@@ -25,6 +25,9 @@ class Course(VideoMixin, OrderedActiveModel):
         CourseCategory, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="courses", verbose_name=_("Turkum"),
     )
+    # Set once the course is linked to the CRM (apps/siteconfig/from_crm.py):
+    # from then on its name, price and visibility come from there.
+    crm_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True, editable=False)
     name = models.CharField(_("Nomi"), max_length=140)
     slug = models.SlugField(_("Slug"), max_length=160, unique=True)
     short_description = models.CharField(_("Qisqa tavsif"), max_length=255, blank=True)

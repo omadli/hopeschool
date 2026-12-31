@@ -1,54 +1,55 @@
-"""Global template context (site config, copy, language alternates, courses).
-
-The DB-backed globals (singletons + short lists) are cached for a short TTL so
-every public page does not re-hit SQLite for the same four queries. Language
-alternates stay per-request (path-dependent). Cache is busted on relevant
-model saves (see ``apps.common.signals``).
-"""
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
 from django.urls import translate_url
 
 from apps.courses.models import Course
 from apps.pages.models import HeroSection, SiteCopy
-from apps.siteconfig.models import SiteConfig, SocialLink
+from apps.siteconfig.models import Branch, SiteConfig, SocialLink
 
-# Bump the version suffix if the cached dict shape changes.
-SITE_GLOBALS_CACHE_KEY = "hopeschool:site_globals:v1"
-SITE_GLOBALS_TIMEOUT = 120  # seconds; saves also bust via signals
-
-
-def invalidate_site_globals_cache(**_kwargs):
-    """Drop the shared site-context globals (safe to call from signals)."""
-    cache.delete(SITE_GLOBALS_CACHE_KEY)
-
-
-def _load_site_globals():
-    return {
-        "site_config": SiteConfig.get_solo(),
-        "hero_section": HeroSection.get_solo(),
-        "site_copy": SiteCopy.get_solo(),
-        # Materialise querysets so the cache stores a stable list, not a lazy QS.
-        "social_links": list(SocialLink.objects.filter(is_active=True)),
-        "lead_courses": list(
-            Course.objects.filter(is_active=True).only("id", "name")
-        ),
-    }
+# SiteConfig/HeroSection/SiteCopy are already cached by django-solo (SOLO_CACHE).
+# social_links and lead_courses aren't singletons, so they don't get that for
+# free — every one of them is a query on every public page. A short TTL keeps
+# admin edits showing up quickly while cutting the steady-state query count.
+CONTEXT_CACHE_TTL = 60  # seconds
 
 
 def site_context(request):
     """Expose global site config, editable copy, language alternates and course
     list to every template."""
+    # The admin renders on every page under ADMIN_URL and needs none of this —
+    # skip the queries/URL work entirely there (Unfold has its own context).
+    if request.path.startswith("/" + settings.ADMIN_URL.rstrip("/")):
+        return {}
+
     current = request.get_full_path()
     alt_urls = [
         {"code": code, "name": name, "url": translate_url(current, code)}
         for code, name in settings.LANGUAGES
     ]
-    globals_ = cache.get(SITE_GLOBALS_CACHE_KEY)
-    if globals_ is None:
-        globals_ = _load_site_globals()
-        cache.set(SITE_GLOBALS_CACHE_KEY, globals_, SITE_GLOBALS_TIMEOUT)
+    cache = caches["fragments"]  # RAM: a page view must not write to the database
+    social_links = cache.get_or_set(
+        "ctx:social_links",
+        lambda: list(SocialLink.objects.filter(is_active=True)),
+        CONTEXT_CACHE_TTL,
+    )
+    lead_courses = cache.get_or_set(
+        "ctx:lead_courses",
+        lambda: list(Course.objects.filter(is_active=True).only("id", "name")),
+        CONTEXT_CACHE_TTL,
+    )
+    branches = cache.get_or_set(
+        "ctx:branches", lambda: list(Branch.objects.all()), CONTEXT_CACHE_TTL,
+    )
     return {
-        **globals_,
+        "branches": branches,
+        "site_config": SiteConfig.get_solo(),
+        "hero_section": HeroSection.get_solo(),
+        "site_copy": SiteCopy.get_solo(),
+        "social_links": social_links,
         "alt_urls": alt_urls,
+        "lead_courses": lead_courses,
+        # Ad-link attribution (?source=…): seed the hidden form field server-side
+        # so it works with JS off. JS still overwrites it and persists across
+        # pages (main.js). Length-capped; junk just resolves to the default source.
+        "lead_source_qs": request.GET.get("source", "")[:40],
     }

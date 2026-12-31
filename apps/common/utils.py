@@ -1,19 +1,37 @@
+import ipaddress
 import re
 
 from django.conf import settings
 
 
+def is_public_ip(ip):
+    """True only for routable public addresses (skip private/loopback/etc.).
+
+    Shared helper used by the analytics geo-IP resolver and the certificate
+    importer's SSRF guard, so both agree on what counts as an internal address.
+    """
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return not (
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_reserved
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_unspecified
+    )
+
+
 def client_ip(request):
-    """Real client IP, resilient to a forged X-Forwarded-For.
+    """Return the real client IP, resilient to a forged X-Forwarded-For.
 
-    nginx (and any reverse proxy) forwards
-    ``X-Forwarded-For: <client-supplied…>, <real peer>`` — it *appends* the
-    peer it actually saw. The leftmost entries are attacker-controlled, so we
-    read from the RIGHT: the real client sits ``TRUSTED_PROXY_COUNT`` hops
-    from the end (nginx = 1; +1 for a CDN/WAF such as Cloudflare).
-
-    Taking ``[0]`` would let anyone spoof analytics IPs or bypass the lead-form
-    rate-limit by rotating a fake first entry on every request.
+    nginx *appends* the peer it actually saw, so the trustworthy entry sits
+    ``TRUSTED_PROXY_COUNT`` hops from the END of X-Forwarded-For; the leftmost
+    entries are attacker-controlled. Reading from the right is what stops a
+    client from spoofing its IP to bypass the lead rate-limit or poison the
+    analytics geo data. Single source of truth for both call sites.
     """
     xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
     if xff:
@@ -21,7 +39,7 @@ def client_ip(request):
         if parts:
             hops = getattr(settings, "TRUSTED_PROXY_COUNT", 1)
             return parts[-min(hops, len(parts))]
-    return request.META.get("REMOTE_ADDR", "") or None
+    return request.META.get("REMOTE_ADDR", "") or ""
 
 
 def normalize_phone(value):

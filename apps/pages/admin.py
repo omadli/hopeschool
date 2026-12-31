@@ -10,6 +10,7 @@ from .models import (
     AboutSection,
     HeroSection,
     HomeVideo,
+    Partner,
     SiteCopy,
     StatItem,
     WhyUsItem,
@@ -34,6 +35,12 @@ class WhyUsItemAdmin(AutoTranslateAdminMixin, ModelAdmin, TabbedTranslationAdmin
     list_editable = ("icon", "accent", "is_active", "order")
 
 
+@admin.register(Partner)
+class PartnerAdmin(AutoTranslateAdminMixin, ModelAdmin, TabbedTranslationAdmin):
+    list_display = ("name", "website_url", "is_active", "order")
+    list_editable = ("website_url", "is_active", "order")
+
+
 @admin.register(HeroSection)
 class HeroSectionAdmin(AutoTranslateAdminMixin, ModelAdmin, TabbedTranslationAdmin, SingletonModelAdmin):
     fieldsets = (
@@ -48,6 +55,7 @@ class HeroSectionAdmin(AutoTranslateAdminMixin, ModelAdmin, TabbedTranslationAdm
             "fields": ("metric1_value", "metric2_value"),
             "description": _("Hero rasmi ustidagi kichik kartalardagi raqamlar."),
         }),
+        (_("Rasm"), {"fields": ("image",)}),
     )
 
 

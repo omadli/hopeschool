@@ -8,9 +8,12 @@ class CommonConfig(AppConfig):
     verbose_name = "Umumiy"
 
     def ready(self):
-        from apps.common.signals import _connect_site_globals_invalidation
+        from django.db.models.signals import m2m_changed, post_delete, post_save
 
-        _connect_site_globals_invalidation()
+        from .fresh import content_changed
+
+        for signal in (post_save, post_delete, m2m_changed):
+            signal.connect(content_changed, dispatch_uid="common_content_changed")
 
 
 class CustomStaticFilesConfig(StaticFilesConfig):

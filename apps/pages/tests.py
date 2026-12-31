@@ -9,7 +9,7 @@ from django.urls import reverse
 from apps.certificates.models import Certificate
 from apps.courses.models import Course
 from apps.news.models import NewsPost
-from apps.pages.models import AboutSection, HeroSection, HomeVideo, SiteCopy
+from apps.pages.models import AboutSection, HeroSection, HomeVideo, Partner, SiteCopy
 from apps.siteconfig.models import SiteConfig
 
 User = get_user_model()
@@ -83,6 +83,77 @@ class AboutSectionModelTests(TestCase):
         self.assertTrue(hasattr(section, "title_en"))
 
 
+class PartnerModelTests(TestCase):
+    """Partner model basics."""
+
+    def test_str(self):
+        partner = Partner.objects.create(name="Test Partner")
+        self.assertEqual(str(partner), "Test Partner")
+
+    def test_i18n_fields_exist(self):
+        """modeltranslation creates _uz / _ru / _en variants."""
+        partner = Partner()
+        self.assertTrue(hasattr(partner, "name_uz"))
+        self.assertTrue(hasattr(partner, "name_ru"))
+        self.assertTrue(hasattr(partner, "name_en"))
+
+    def test_website_url_defaults_to_blank(self):
+        partner = Partner.objects.create(name="No URL Partner")
+        self.assertEqual(partner.website_url, "")
+
+    def test_default_ordering_by_order_field(self):
+        # Delete first so this test is robust whether or not seed data
+        # (Task 3) has landed yet — avoids order-value collisions either way.
+        Partner.objects.all().delete()
+        second = Partner.objects.create(name="Second", order=2)
+        first = Partner.objects.create(name="First", order=1)
+        self.assertEqual(list(Partner.objects.all()), [first, second])
+
+
+class PartnerSeedMigrationTests(TestCase):
+    """The seed data migration must populate the original 7 partner names."""
+
+    def test_seed_creates_seven_partners(self):
+        self.assertEqual(Partner.objects.count(), 7)
+
+    def test_seeded_partners_have_no_url(self):
+        self.assertTrue(all(p.website_url == "" for p in Partner.objects.all()))
+
+    def test_cambridge_is_seeded(self):
+        self.assertTrue(Partner.objects.filter(name="Cambridge").exists())
+
+
+@override_settings(STORAGES=_STATIC_STORAGE)
+class PartnersSectionTests(TestCase):
+    """LandingView passes partners to the template; _partners.html renders them."""
+
+    def test_partner_name_renders_on_landing_page(self):
+        body = self.client.get("/uz/", follow=True).content.decode("utf-8", "replace")
+        self.assertIn("Cambridge", body)
+
+    def test_link_wraps_name_when_website_url_set(self):
+        Partner.objects.filter(name="IELTS").update(website_url="https://www.ielts.org")
+        body = self.client.get("/uz/", follow=True).content.decode("utf-8", "replace")
+        self.assertIn('href="https://www.ielts.org"', body)
+
+    def test_plain_name_has_no_link_when_url_blank(self):
+        body = self.client.get("/uz/", follow=True).content.decode("utf-8", "replace")
+        # "Pearson" is seeded with a blank website_url — must render as plain
+        # text (a <span>), not wrapped in a link.
+        self.assertIn("<span>Pearson</span>", body)
+
+    def test_section_hidden_when_no_partners(self):
+        Partner.objects.all().delete()
+        body = self.client.get("/uz/", follow=True).content.decode("utf-8", "replace")
+        self.assertNotIn("marquee-track", body)
+
+    def test_partner_name_renders_twice_for_seamless_marquee_loop(self):
+        # The marquee's CSS animation (scrollx, translateX(-50%)) only loops
+        # seamlessly if the track contains the list twice, back-to-back.
+        body = self.client.get("/uz/", follow=True).content.decode("utf-8", "replace")
+        self.assertEqual(body.count("<span>Pearson</span>"), 2)
+
+
 @override_settings(STORAGES=_STATIC_STORAGE)
 class PagesAdminTests(TestCase):
     """Admin changelist and add pages return 200 for pages app models."""
@@ -124,6 +195,14 @@ class PagesAdminTests(TestCase):
 
     def test_homevideo_changelist(self):
         url = reverse("admin:pages_homevideo_changelist")
+        self.assertEqual(self._get(url).status_code, 200)
+
+    def test_partner_changelist(self):
+        url = reverse("admin:pages_partner_changelist")
+        self.assertEqual(self._get(url).status_code, 200)
+
+    def test_partner_add(self):
+        url = reverse("admin:pages_partner_add")
         self.assertEqual(self._get(url).status_code, 200)
 
 

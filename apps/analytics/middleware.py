@@ -1,9 +1,12 @@
+import hashlib
+
 import user_agents
 from django.conf import settings
+from django.utils import timezone
 
-from apps.common.utils import client_ip
+from apps.common.utils import client_ip, is_public_ip
 
-from . import geoip
+from .bots import bot_name, is_bot
 from .models import VisitLog
 
 # Path prefixes that should never be logged as a public page visit. The admin
@@ -16,7 +19,15 @@ SKIP_PREFIXES = (
     "/favicon",
     "/i18n",
     "/ckeditor5",
+    "/site.webmanifest",
 )
+
+# Country marker for visitors whose IP is private/loopback (dev machine, LAN,
+# health check). "ZZ" is the ISO 3166-1 user-assigned code, so it can never
+# collide with a real country, and a non-empty country keeps resolve_geoip from
+# pointlessly re-querying these rows.
+LOCAL_COUNTRY = "Local"
+LOCAL_CODE = "ZZ"
 
 
 def _device_type(ua):
@@ -29,12 +40,25 @@ def _device_type(ua):
     return VisitLog.DeviceType.OTHER
 
 
-class VisitLogMiddleware:
-    """Record one VisitLog row per successful, human, public GET request.
+def visitor_hash(ip, user_agent, day=None):
+    """Pseudonymous per-day visitor id — the "users" unit on the dashboard.
 
-    Logging is wrapped in a broad try/except: analytics must NEVER break or slow
-    the actual response. Any failure (e.g. DB locked, missing table during a
-    migration window) is swallowed and the response is returned unchanged.
+    Salted with SECRET_KEY and rotated daily, so the hash can neither be
+    reversed to an IP nor used to follow someone across days. A visitor who
+    browses across midnight simply counts once per day (same trade-off as
+    cookie-less analytics like Plausible).
+    """
+    day = day or timezone.localdate()
+    raw = f"{ip}|{user_agent}|{day.isoformat()}|{settings.SECRET_KEY}"
+    return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:32]
+
+
+class VisitLogMiddleware:
+    """Record one VisitLog row per successful public GET request.
+
+    Analytics must NEVER break or slow the actual response: the row is written
+    after the page is sent, and any failure (e.g. DB locked, missing table during
+    a migration window) is swallowed.
     """
 
     def __init__(self, get_response):
@@ -42,18 +66,13 @@ class VisitLogMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        try:
-            self._log(request, response)
-        except Exception:
-            pass
+        # Runs in response.close(), once the page is already sent: while another
+        # writer holds SQLite this waits up to busy_timeout, the visitor does not.
+        # close() swallows its errors.
+        response._resource_closers.append(lambda: self._log(request, response))
         return response
 
     def _log(self, request, response):
-        # Don't pollute analytics with local development traffic: in DEBUG the
-        # only visitor is the developer's own browser hitting 127.0.0.1.
-        if settings.DEBUG:
-            return
-
         path = request.path
 
         # settings.ADMIN_URL is normalised to "<prefix>/"; strip the trailing
@@ -73,22 +92,17 @@ class VisitLogMiddleware:
         if user is not None and user.is_authenticated and user.is_staff:
             return
 
-        # Only log real, routable visitors. Loopback/private IPs (the dev server
-        # on 127.0.0.1, the host pinging itself, health checks) aren't genuine
-        # traffic and can't be geolocated — drop them so they don't flood the
-        # logs and so the country panel stays meaningful.
-        # Same RIGHT-of-XFF resolution as the lead rate-limit (apps.common.utils
-        # .client_ip) so a forged left-hand prefix cannot pollute VisitLog IPs.
+        # Trusted-proxy-aware: read the real client IP from the RIGHT of
+        # X-Forwarded-For so a forged prefix cannot spoof the logged IP/country.
+        # Private/loopback visitors (dev machine, LAN, health checks) are kept
+        # but tagged as "Local" instead of being dropped — they are real page
+        # views, they just have no country to resolve.
         ip = client_ip(request)
-        if not ip or not geoip.is_public_ip(ip):
-            return
+        local = not ip or not is_public_ip(ip)
 
         ua_string = request.META.get("HTTP_USER_AGENT", "")
         ua = user_agents.parse(ua_string)
-        # Drop known crawlers/bots — note: an empty UA is NOT a bot, so the
-        # Django test client (which sends no UA) is still logged.
-        if ua.is_bot:
-            return
+        named_bot = is_bot(ua_string)
 
         referrer = request.META.get("HTTP_REFERER", "")
 
@@ -96,10 +110,15 @@ class VisitLogMiddleware:
             path=path[:512],
             method=request.method,
             referrer=referrer[:512],
-            ip_address=ip,
+            ip_address=ip or None,
             user_agent=ua_string,
-            device_type=_device_type(ua),
-            browser=(ua.browser.family or "")[:80],
+            device_type=VisitLog.DeviceType.BOT if named_bot else _device_type(ua),
+            browser=bot_name(ua_string) if named_bot else (ua.browser.family or "")[:80],
             os=(ua.os.family or "")[:80],
             language=getattr(request, "LANGUAGE_CODE", "") or "",
+            country=LOCAL_COUNTRY if local else "",
+            country_code=LOCAL_CODE if local else "",
+            visitor_id=visitor_hash(ip, ua_string),
+            # Many bots pose as Chrome: a bot until the page's script says otherwise.
+            is_bot=True,
         )

@@ -1,8 +1,10 @@
-# Hope School — delete old VisitLog rows (keeps analytics table bounded)
+# Hope School — prune old VisitLog rows (analytics retention)
 #
-# Oneshot run, triggered by prune-visitlogs.timer. Default retention is 6 months
-# (see `manage.py prune_visitlogs --months`). Without this, every public GET
-# keeps writing forever and SQLite + dashboard queries grow without bound.
+# Oneshot run, triggered by prune-visitlogs.timer. VisitLog gets one INSERT per
+# public page view, so without pruning the table (and its indexes) grow without
+# bound and every dashboard aggregation slows down. This deletes rows older than
+# the retention window (management command default: 6 months) and also bounds the
+# amount of visitor PII (IP + user-agent) kept on disk.
 #
 # Install (alongside the .timer):
 #   sudo cp deploy/prune-visitlogs.service /etc/systemd/system/
@@ -12,7 +14,8 @@
 
 [Unit]
 Description=Hope School — prune old VisitLog rows
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
@@ -20,7 +23,7 @@ User=ubuntu
 Group=www-data
 WorkingDirectory=/home/ubuntu/hopeschool
 EnvironmentFile=/home/ubuntu/hopeschool/.env
-ExecStart=/home/ubuntu/hopeschool/venv/bin/python manage.py prune_visitlogs --months 6
+ExecStart=/home/ubuntu/hopeschool/venv/bin/python manage.py prune_visitlogs
 
 NoNewPrivileges=true
 PrivateTmp=true

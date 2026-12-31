@@ -89,6 +89,10 @@ class HeroSection(SingletonModel):
         _("2-yorliq — qiymat"), max_length=20, default="100+",
         help_text=_("«Bu oy … yangi oʻquvchi» yorlig'idagi raqam, masalan «100+»."),
     )
+    image = models.ImageField(
+        _("Rasm"), upload_to="hero/", blank=True, validators=image_validators,
+        help_text=_("Hero blokidagi katta rasm/poster."),
+    )
 
     class Meta:
         verbose_name = _("Hero bo'limi")
@@ -169,3 +173,17 @@ class HomeVideo(VideoMixin, SingletonModel):
 
     def __str__(self):
         return "Bosh sahifa videosi"
+
+
+class Partner(OrderedActiveModel):
+    """A partner organisation shown in the homepage marquee (text only)."""
+
+    name = models.CharField(_("Nomi"), max_length=80)
+    website_url = models.URLField(_("Veb-sayt (ixtiyoriy)"), blank=True)
+
+    class Meta(OrderedActiveModel.Meta):
+        verbose_name = _("Hamkor")
+        verbose_name_plural = _("Hamkorlar")
+
+    def __str__(self):
+        return self.name
