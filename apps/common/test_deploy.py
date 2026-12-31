@@ -11,9 +11,18 @@ exercised by the in-process test suite. These tests therefore spawn a child
 import os
 import subprocess
 import sys
+import tempfile
+import time
+from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.db import connection
+from django.http import HttpResponse
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
+
+from apps.analytics.middleware import VisitLogMiddleware
+from apps.analytics.models import VisitLog
 
 # A throwaway but non-"insecure" key so the SECRET_KEY guard passes.
 _STRONG_KEY = "test-only-strong-key-" + "z" * 50
@@ -69,3 +78,65 @@ class DeployHardeningTests(SimpleTestCase):
         """Sanity: with DEBUG=True the secure-cookie flags stay off (dev http)."""
         self.assertFalse(getattr(settings, "SESSION_COOKIE_SECURE", False))
         self.assertFalse(getattr(settings, "CSRF_COOKIE_SECURE", False))
+
+
+class PageCacheTests(TestCase):
+    """Opening a page must not write to the database, or it fails while SQLite is busy."""
+
+    def test_page_views_skip_the_cache_table(self):
+        for _visit in range(2):
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get("/uz/").status_code, 200)
+            for query in queries.captured_queries:
+                self.assertNotIn("hopeschool_cache", query["sql"])
+
+    def test_visit_is_logged_after_the_page_is_sent(self):
+        request = RequestFactory().get("/uz/")
+        response = VisitLogMiddleware(lambda _request: HttpResponse())(request)
+        self.assertEqual(VisitLog.objects.count(), 0)
+        response.close()
+        self.assertEqual(VisitLog.objects.count(), 1)
+
+    def test_saved_content_shows_up_in_every_worker(self):
+        """Two caches stand for two workers: neither may keep the old page after a save."""
+        from django.core.cache.backends.locmem import LocMemCache
+
+        from apps.analytics.models import VisitLog
+        from apps.common.fresh import cache_key
+        from apps.siteconfig.models import SiteConfig, SocialLink
+
+        with tempfile.TemporaryDirectory() as folder, override_settings(CONTENT_STAMP=Path(folder) / "stamp"):
+            workers = [LocMemCache(f"worker-{n}", {"KEY_FUNCTION": cache_key}) for n in range(2)]
+
+            def fill():
+                for worker in workers:
+                    worker.set("page", "old")
+
+            def seen():
+                return [worker.get("page") for worker in workers]
+
+            fill()
+            self.assertEqual(seen(), ["old", "old"])
+            with self.captureOnCommitCallbacks(execute=True):
+                VisitLog.objects.create(path="/uz/")
+            self.assertEqual(seen(), ["old", "old"], "a visit is not content")
+
+            with self.captureOnCommitCallbacks(execute=True):
+                link = SocialLink.objects.create(url="https://t.me/x")
+                self.assertEqual(seen(), ["old", "old"], "not before the commit")
+            self.assertEqual(seen(), [None, None])
+
+            for change in (SiteConfig.get_solo().save, link.delete):
+                time.sleep(0.02)  # the file system's clock moves in steps
+                fill()
+                with self.captureOnCommitCallbacks(execute=True):
+                    change()
+                self.assertEqual(seen(), [None, None])
+
+    def test_page_cache_is_in_memory(self):
+        # The test runner swaps this cache for a dummy, so ask a real process.
+        proc = _run_manage(
+            ["shell", "-c", "from django.conf import settings; print(settings.CACHES['fragments']['BACKEND'])"],
+            PROD_ENV,
+        )
+        self.assertIn("LocMemCache", proc.stdout, msg=proc.stderr)

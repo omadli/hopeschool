@@ -16,8 +16,7 @@ import time
 
 import requests
 from django.conf import settings
-from django.core.cache import cache, caches
-from django.core.cache.utils import make_template_fragment_key
+from django.core.cache import cache
 from django.db.models import Max
 from django.utils.text import slugify
 
@@ -206,17 +205,7 @@ def _contacts(data):
 def pull_from_crm():
     """Returns True if the site changed. Raises if the CRM did not answer properly."""
     data = _fetch()
-    changed = False
-    try:
-        changed |= _contacts(data)
-        changed |= _branches(data["branches"])
-        changed |= _courses(data["courses"])
-    finally:
-        # Also after a failure halfway: what was written must become visible.
-        cache.delete_many(["ctx:social_links", "ctx:lead_courses", "ctx:branches"])
-        if changed:
-            caches["fragments"].delete_many([
-                make_template_fragment_key("landing_courses", [code])
-                for code, _name in settings.LANGUAGES
-            ])
+    changed = _contacts(data)
+    changed |= _branches(data["branches"])
+    changed |= _courses(data["courses"])
     return changed
