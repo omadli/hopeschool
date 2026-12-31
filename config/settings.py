@@ -134,7 +134,7 @@ INSTALLED_APPS = [
     "axes",
 
     # Local apps
-    "apps.common",
+    "apps.common.apps.CommonConfig",
     "apps.siteconfig",
     "apps.pages",
     "apps.courses",
@@ -267,12 +267,13 @@ CACHES = {
     # Everything a plain page view caches: landing sections and the site-wide
     # context. In RAM, never in the database: an expired DatabaseCache key is a
     # write, so opening a page failed with "database is locked" whenever another
-    # writer held SQLite. Each worker has its own copy, so an edit shows up
-    # within the timeout (60 s), not at once.
+    # writer held SQLite. Each worker has its own copy; KEY_FUNCTION drops all
+    # of them as soon as content is saved (see apps/common/fresh.py).
     "fragments": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "hopeschool-fragments",
         "TIMEOUT": 60,
+        "KEY_FUNCTION": "apps.common.fresh.cache_key",
     },
     # Per-process in-memory cache for the read-mostly singletons (SiteConfig,
     # HeroSection, SiteCopy). django-solo hits the DB on every get_solo() unless
@@ -281,12 +282,14 @@ CACHES = {
     "solo": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "hopeschool-solo",
+        "KEY_FUNCTION": "apps.common.fresh.cache_key",
     },
 }
 
-# django-solo: cache the singletons in the "solo" LocMemCache. Solo invalidates
-# its own key on save; the short timeout bounds cross-worker staleness (another
-# gunicorn worker keeps a stale copy for at most this long after an admin edit).
+# Touched on every content save; its time is a part of the cache keys above.
+CONTENT_STAMP = BASE_DIR / ".content-stamp"
+
+# django-solo: cache the singletons in the "solo" LocMemCache.
 SOLO_CACHE = "solo"
 SOLO_CACHE_TIMEOUT = 60  # seconds
 SOLO_CACHE_PREFIX = "solo"

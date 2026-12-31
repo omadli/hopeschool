@@ -7,6 +7,14 @@ class CommonConfig(AppConfig):
     name = "apps.common"
     verbose_name = "Umumiy"
 
+    def ready(self):
+        from django.db.models.signals import m2m_changed, post_delete, post_save
+
+        from .fresh import content_changed
+
+        for signal in (post_save, post_delete, m2m_changed):
+            signal.connect(content_changed, dispatch_uid="common_content_changed")
+
 
 class CustomStaticFilesConfig(StaticFilesConfig):
     """Drop-in replacement for ``django.contrib.staticfiles`` that excludes the
