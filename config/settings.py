@@ -264,13 +264,15 @@ CACHES = {
         "TIMEOUT": 300,
         "OPTIONS": {"MAX_ENTRIES": 5000},
     },
-    # Template-fragment cache for the landing sections (see templates/pages/
-    # landing.html). Shared DatabaseCache so all workers serve the same cached
-    # HTML; reuses the default cache table (fragment keys are namespaced).
+    # Everything a plain page view caches: landing sections and the site-wide
+    # context. In RAM, never in the database: an expired DatabaseCache key is a
+    # write, so opening a page failed with "database is locked" whenever another
+    # writer held SQLite. Each worker has its own copy, so an edit shows up
+    # within the timeout (60 s), not at once.
     "fragments": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "hopeschool_cache",
-        "TIMEOUT": 300,
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "hopeschool-fragments",
+        "TIMEOUT": 60,
     },
     # Per-process in-memory cache for the read-mostly singletons (SiteConfig,
     # HeroSection, SiteCopy). django-solo hits the DB on every get_solo() unless

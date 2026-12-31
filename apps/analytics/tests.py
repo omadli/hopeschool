@@ -102,7 +102,7 @@ class AdminUrlExclusionTests(TestCase):
         # A public client IP — loopback/private IPs are dropped by the middleware.
         request = RequestFactory().get(path, REMOTE_ADDR="8.8.8.8")
         request.user = AnonymousUser()
-        VisitLogMiddleware(lambda r: HttpResponse(status=200))(request)
+        VisitLogMiddleware(lambda r: HttpResponse(status=200))(request).close()
 
     @override_settings(ADMIN_URL="kirma-bu-yerga/")
     def test_custom_admin_url_not_logged(self):

@@ -10,14 +10,14 @@
     token, and a shared fragment would serve one visitor's token to everyone
     and break the lead form.
   {% endcomment %}
-  {% cache 300 landing_hero LANGUAGE_CODE using="fragments" %}{% include "sections/_hero.html" %}{% endcache %}
-  {% cache 300 landing_partners LANGUAGE_CODE using="fragments" %}{% include "sections/_partners.html" %}{% endcache %}
-  {% cache 300 landing_about LANGUAGE_CODE using="fragments" %}{% include "sections/_about.html" %}{% endcache %}
-  {% cache 300 landing_courses LANGUAGE_CODE using="fragments" %}{% include "sections/_courses.html" %}{% endcache %}
-  {% cache 300 landing_news LANGUAGE_CODE using="fragments" %}{% include "sections/_news.html" %}{% endcache %}
-  {% cache 300 landing_teachers LANGUAGE_CODE using="fragments" %}{% include "sections/_teachers.html" %}{% endcache %}
-  {% cache 300 landing_results LANGUAGE_CODE using="fragments" %}{% include "sections/_results.html" %}{% endcache %}
-  {% cache 300 landing_gallery LANGUAGE_CODE using="fragments" %}{% include "sections/_gallery.html" %}{% endcache %}
-  {% cache 300 landing_video LANGUAGE_CODE using="fragments" %}{% include "sections/_video.html" %}{% endcache %}
+  {% cache 60 landing_hero LANGUAGE_CODE using="fragments" %}{% include "sections/_hero.html" %}{% endcache %}
+  {% cache 60 landing_partners LANGUAGE_CODE using="fragments" %}{% include "sections/_partners.html" %}{% endcache %}
+  {% cache 60 landing_about LANGUAGE_CODE using="fragments" %}{% include "sections/_about.html" %}{% endcache %}
+  {% cache 60 landing_courses LANGUAGE_CODE using="fragments" %}{% include "sections/_courses.html" %}{% endcache %}
+  {% cache 60 landing_news LANGUAGE_CODE using="fragments" %}{% include "sections/_news.html" %}{% endcache %}
+  {% cache 60 landing_teachers LANGUAGE_CODE using="fragments" %}{% include "sections/_teachers.html" %}{% endcache %}
+  {% cache 60 landing_results LANGUAGE_CODE using="fragments" %}{% include "sections/_results.html" %}{% endcache %}
+  {% cache 60 landing_gallery LANGUAGE_CODE using="fragments" %}{% include "sections/_gallery.html" %}{% endcache %}
+  {% cache 60 landing_video LANGUAGE_CODE using="fragments" %}{% include "sections/_video.html" %}{% endcache %}
   {% include "sections/_contact.html" %}
 {% endblock %}

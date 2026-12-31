@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.cache import cache
+from django.core.cache import caches
 from django.urls import translate_url
 
 from apps.courses.models import Course
@@ -26,6 +26,7 @@ def site_context(request):
         {"code": code, "name": name, "url": translate_url(current, code)}
         for code, name in settings.LANGUAGES
     ]
+    cache = caches["fragments"]  # RAM: a page view must not write to the database
     social_links = cache.get_or_set(
         "ctx:social_links",
         lambda: list(SocialLink.objects.filter(is_active=True)),

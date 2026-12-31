@@ -56,9 +56,9 @@ def visitor_hash(ip, user_agent, day=None):
 class VisitLogMiddleware:
     """Record one VisitLog row per successful public GET request.
 
-    Logging is wrapped in a broad try/except: analytics must NEVER break or slow
-    the actual response. Any failure (e.g. DB locked, missing table during a
-    migration window) is swallowed and the response is returned unchanged.
+    Analytics must NEVER break or slow the actual response: the row is written
+    after the page is sent, and any failure (e.g. DB locked, missing table during
+    a migration window) is swallowed.
     """
 
     def __init__(self, get_response):
@@ -66,10 +66,10 @@ class VisitLogMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        try:
-            self._log(request, response)
-        except Exception:
-            pass
+        # Runs in response.close(), once the page is already sent: while another
+        # writer holds SQLite this waits up to busy_timeout, the visitor does not.
+        # close() swallows its errors.
+        response._resource_closers.append(lambda: self._log(request, response))
         return response
 
     def _log(self, request, response):

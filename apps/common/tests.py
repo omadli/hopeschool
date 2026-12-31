@@ -368,15 +368,17 @@ class SiteContextProcessorTests(TestCase):
         self.assertIn("ru", codes)
         self.assertIn("en", codes)
 
+    # The test runner swaps "fragments" for a dummy; this one needs the real thing.
+    @override_settings(CACHES={"fragments": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "ctx-test"}})
     def test_social_links_and_courses_are_cached(self):
         """A row created after the first call isn't reflected until the TTL
         expires — proves the second call hit cache, not the DB."""
-        from django.core.cache import cache
+        from django.core.cache import caches
 
         from apps.common.context_processors import site_context
         from apps.courses.models import Course
 
-        cache.clear()
+        caches["fragments"].clear()
         factory = RequestFactory()
         request = factory.get("/uz/")
         request.LANGUAGE_CODE = "uz"
